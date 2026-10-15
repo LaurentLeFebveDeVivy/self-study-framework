@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+
+# Build directories (exercises)
+build/
+bazel-*/
+bin/
+*.o
+*.a
+
+# Flashcard app derived data (study history is local)
+flashcard_app/data/
+
+# PDFs built from content
+*.aux
+*.log
+*.out
+*.toc
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
