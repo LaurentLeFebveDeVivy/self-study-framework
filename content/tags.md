@@ -18,6 +18,7 @@ One tag per line, `tag: meaning`. Chapters, section comments, and flashcards may
 - calibration: calibration, thresholds, reliability diagrams
 - class-imbalance: base rates, reweighting, sampling, focal loss
 - feature-engineering: feature families, leakage, freshness, point-in-time joins
+- datasets: dataset construction, schemas, train/validation/test splits, negatives, deduplication, versioning
 - anomaly-detection: unsupervised and semi-supervised detection
 - embeddings: representation learning, similarity, nearest neighbours
 - graph-ml: graph features, community detection, GNNs, link analysis
