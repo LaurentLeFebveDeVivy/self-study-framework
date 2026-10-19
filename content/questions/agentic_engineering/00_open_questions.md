@@ -1,0 +1,2 @@
+- What are sandboxes? How does sandboxing work? How can we enable agents with separate sandbox environments? What is the anatomy of a sandbox?
+- A2A protocol (maybe deserves its own chapter?)

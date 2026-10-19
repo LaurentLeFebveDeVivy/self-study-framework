@@ -153,6 +153,13 @@ The skills live in `.claude/skills/` and make content creation and revision effi
 - Each chapter goes through the review pass described in Quality Gate before it is marked `reviewed`.
 - Uncertainties are resolved by asking the user.
 
+### `/add-chapter @content/courses/<course> <topic or description>`: Chapter Addition
+- Scopes and writes a single new chapter appended to an existing course, without re-planning the course.
+- The new chapter number is always the next free number in the course; existing chapters are never renumbered.
+- The agent interviews the learner only on what their request left open (scope and boundaries, prerequisites, depth and rigor, must-include material, tags), drafts a section/subsection outline, and gets the learner's approval on that outline before writing a word of body text.
+- Once approved, the chapter is researched, written, and put through the same independent review pass as `/create-course`, ending `status: reviewed`.
+- If the course has a `plan.md`, the approved outline is appended to it as a new, already-`[X]`-marked chapter block.
+
 ### `/revise-chapter @<chapter>.md <section> <instruction>[, <section> <instruction> ...]`: Section Revision
 - Revises one or more sections of a chapter, e.g. `/revise-chapter @.../03_isolation_forests.md 2.3 add a worked numerical example, 4.1 clarify the contamination parameter`.
 - Unclear or ambiguous instructions are clarified with the learner first.

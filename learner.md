@@ -209,7 +209,7 @@ This is a guideline rather than a rigid template. Adapt the structure to the top
 - Assume familiarity with concepts already established in the current learning material.
 - Briefly recap prerequisites when necessary, but focus primarily on new information.
 - Avoid repeatedly defining terminology or explaining mechanisms that have already been covered in sufficient depth.
-- Maintain continuity between related chapters and topics.
+- Maintain continuity between related chapters and topics through consistent terminology and a coherent overall narrative — not through explicit pointers back to where something was said (see #13).
 
 ### 11. Calibrate Difficulty Appropriately
 - Treat me as an experienced junior software engineer with meaningful practical ML engineering exposure and a strong mathematical foundation.
@@ -225,6 +225,13 @@ This is a guideline rather than a rigid template. Adapt the structure to the top
 - Acknowledge uncertainty where appropriate.
 - When multiple valid interpretations or approaches exist, explain their differences rather than arbitrarily presenting one as definitive.
 - Prioritize building an accurate, transferable understanding over providing an explanation that merely sounds intuitive.
+
+### 13. Keep Sections Self-Contained; Use Cross-References Sparingly
+- A reference to another section, chapter, or course is a good thing when it adds real value: pointing to a genuinely deeper treatment, or avoiding re-deriving a substantial mechanism that would otherwise bloat the current section. It is not a good thing used as connective tissue, to show continuity for its own sake, or out of habit.
+- Each section should read as mostly self-contained — understandable on its own, as a standalone piece of prose — not as a node in a web of "as section X said" / "per chapter Y §Z" pointers that force me to keep jumping around to follow the argument. A reader should rarely need to go check another section just to follow the current sentence.
+- When a prior concept is genuinely needed, prefer restating the minimal necessary piece of it inline (even briefly, even if that means a short amount of repetition) over sending me to go re-read it elsewhere. A few repeated words cost less than a broken reading flow.
+- Cross-references to other files (other chapters, other courses) are more acceptable than fine-grained section-number references within the same chapter — within-chapter "§X.Y" pointers fragment the read the most per reference and should be the rarest of all.
+- When in doubt, cut the reference. A chapter does not need to prove its continuity with its prerequisites in every paragraph; establishing it once, where it actually matters, is enough.
 
 ## Core Learning Principle
 
