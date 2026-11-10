@@ -14,6 +14,7 @@ One tag per line, `tag: meaning`. Chapters, section comments, and flashcards may
 ## Machine learning
 - ml-fundamentals: general ML concepts, training, generalization
 - classification: supervised classifiers, logistic regression, tree models
+- tree-models: decision trees, random forests, gradient boosting, their training, formats, and interpretability
 - evaluation: metrics, operating points, confidence intervals, backtests
 - calibration: calibration, thresholds, reliability diagrams
 - class-imbalance: base rates, reweighting, sampling, focal loss
