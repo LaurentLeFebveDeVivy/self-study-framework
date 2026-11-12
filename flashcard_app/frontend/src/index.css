@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-done: var(--done);
+  --color-done-soft: var(--done-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-again: var(--again);
+  --color-hard: var(--hard);
+  --color-good: var(--good);
+  --color-easy: var(--easy);
+  --color-on-grade: var(--on-grade);
+}
+
+:root {
+  color-scheme: light dark;
+  --page: #f6f5f1;
+  --surface: #ffffff;
+  --field: #eeece6;
+  --ink: #1b1a17;
+  --muted: #67645c;
+  --line: #dedbd2;
+  --accent: #6b3fa0;
+  --on-accent: #ffffff;
+  --done: #1d7a4d;
+  --done-soft: #e2f3e9;
+  --danger: #b3261e;
+  --danger-soft: #fbe9e7;
+  --again: #b3261e;
+  --hard: #8a6d1a;
+  --good: #1d7a4d;
+  --easy: #1f5f8b;
+  --on-grade: #ffffff;
+  --code: #f0eee8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #161519;
+    --surface: #211f25;
+    --field: #2c2a31;
+    --ink: #efedf2;
+    --muted: #a7a3ad;
+    --line: #3a3740;
+    --accent: #c4a5ee;
+    --on-accent: #26153a;
+    --done: #5ccb92;
+    --done-soft: #183526;
+    --danger: #f2978f;
+    --danger-soft: #3f1d1a;
+    --again: #e5675d;
+    --hard: #d4b24f;
+    --good: #5ccb92;
+    --easy: #6db3e3;
+    --on-grade: #111014;
+    --code: #2a282f;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* iOS zooms into focused inputs below 16 px. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card content: questions and answers from the deck files. */
+.markdown {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.markdown > * + * {
+  margin-top: 0.75em;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 1.4em;
+}
+
+.markdown ul {
+  list-style: disc;
+}
+
+.markdown ol {
+  list-style: decimal;
+}
+
+.markdown li + li {
+  margin-top: 0.35em;
+}
+
+.markdown strong {
+  font-weight: 650;
+}
+
+.markdown a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.markdown code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.88em;
+  background: var(--code);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+  overflow-wrap: break-word;
+}
+
+/* Code keeps its lines and scrolls sideways, as wrapping would change its meaning. */
+.markdown pre {
+  background: var(--code);
+  border-radius: 8px;
+  padding: 0.75em;
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.markdown pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+
+.markdown table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+
+.markdown th,
+.markdown td {
+  border: 1px solid var(--line);
+  padding: 0.35em 0.6em;
+  text-align: left;
+  vertical-align: top;
+}
+
+.markdown blockquote {
+  border-left: 3px solid var(--line);
+  padding-left: 0.8em;
+  color: var(--muted);
+}
+
+/* Wide display math scrolls instead of overflowing the screen. */
+.markdown .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}

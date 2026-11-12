@@ -12,15 +12,26 @@ venv/
 node_modules/
 dist/
 
+# Flashcard app: build and test output, and local data. Live data is outside the repository,
+# in ~/Library/Application Support/Flashcards, and backups go to the data-backups branch only.
+flashcard_app/frontend/dev-dist/
+flashcard_app/frontend/.e2e-dist/
+flashcard_app/frontend/playwright-report/
+flashcard_app/frontend/test-results/
+flashcard_app/.dev-data/
+flashcard_app/.e2e-data/
+.hypothesis/
+*.db
+*.db-wal
+*.db-shm
+*.pem
+
 # Build directories (exercises)
 build/
 bazel-*/
 bin/
 *.o
 *.a
-
-# Flashcard app derived data (study history is local)
-flashcard_app/data/
 
 # PDFs built from content
 *.aux

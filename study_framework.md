@@ -21,7 +21,7 @@ content/
   flashcards/change_requests.jsonl change requests made from the flashcard app
   questions/<course>/NN_<chapter>.md
 hands_on_coding/<course>/NN_<chapter>/
-flashcard_app/                     local spaced-repetition app (see its README)
+flashcard_app/                     offline spaced-repetition app for the phone, synced with the Mac (see its README)
 tools/lint.py                      structural checks over content/ (make lint)
 .claude/skills/<skill>/SKILL.md    the skills described below
 ```
@@ -109,11 +109,12 @@ While reading a chapter, I write down what I did not understand or what the chap
   - `id` is globally unique and never reused: `<course>-<NN>-<seq>`, four-digit sequence per chapter, assigned by taking the highest existing sequence in the deck plus one. The flashcard app keys cards by `id`, so rewording a question keeps its study history.
   - `source` is the section or subsection number the card is grounded in (lint verifies it exists in the chapter).
   - `kind` is `recall` or `explain`. `tags` are from `content/tags.md`.
-- The flashcard app has a "request changes" button on every card. The request is typed in natural language and appended to `content/flashcards/change_requests.jsonl`, one JSON object per line:
+- The flashcard app can request a change to any card. The request is typed in natural language, possibly offline on the phone, and the Mac appends it to `content/flashcards/change_requests.jsonl` when the device syncs, one JSON object per line:
   ```json
-  {"request_id": "cr-20261015-0001", "card_id": "machine_learning-03-0007", "source_file": "content/flashcards/machine_learning/03_isolation_forests.md", "request": "The answer should mention c(n) is the average path length of an unsuccessful BST search.", "created_at": "2026-10-15T09:12:00Z", "status": "open", "applied_at": null, "note": null}
+  {"request_id": "cr-20261015-3f9a2c41", "card_id": "machine_learning-03-0007", "source_file": "content/flashcards/machine_learning/03_isolation_forests.md", "request": "The answer should mention c(n) is the average path length of an unsuccessful BST search.", "created_at": "2026-10-15T09:12:00Z", "status": "open", "applied_at": null, "note": null}
   ```
-  `status` is `open`, `applied`, or `rejected`. The `/update-flashcards` skill processes open requests.
+  `request_id` is `cr-<date>-<8 hex digits>`, unique per request. `status` is `open`, `applied`, or `rejected`. The `/update-flashcards` skill processes open requests.
+- The app picks up new and changed decks at its next sync, with no command needed. `make ingest` loads them right away and reports deck problems.
 
 ### Hands-on Coding Exercises
 - Hands-on coding exercises are practical exercises on the theory presented in the chapters. They are NOT single-line placements but proper end-to-end implementations. Code skeletons are welcome where creating the interface/API is not itself an important learning experience; otherwise, the learner makes the API decisions.
@@ -174,11 +175,11 @@ The skills live in `.claude/skills/` and make content creation and revision effi
 - Course: `/create-flashcards @content/courses/<course>`
 - Chapter: `/create-flashcards @content/courses/<course>/NN_<chapter>.md`
 - Sections: `/create-flashcards @content/courses/<course>/NN_<chapter>.md 3.2, 4`
-- Creates or extends the deck. Existing cards are kept; new cards get the next free ids. Recall cards cover exact knowledge; explain cards cover the learning objectives. Finishes by prompting the user to run `make ingest`.
+- Creates or extends the deck. Existing cards are kept; new cards get the next free ids. Recall cards cover exact knowledge; explain cards cover the learning objectives. Finishes by telling the user the cards reach the app at its next sync.
 
 ### `/update-flashcards`: Flashcard Updates
 - Applies all `open` entries in `content/flashcards/change_requests.jsonl` to the referenced cards (keeping their ids), sets their status to `applied` (or `rejected` with a `note` when the request is wrong). Ambiguous requests are clarified with the user.
-- Finishes by prompting the user to run `make ingest`.
+- Finishes by telling the user the updated cards reach the app at its next sync.
 
 ### `/create-exercise @content/courses/<course>/NN_<chapter>.md [sections]`: Hands-on Exercise
 - Creates the exercise directory described under Hands-on Coding Exercises, choosing the language that fits the chapter. The agent runs `make setup` and `make test` against `solution/` to verify the exercise works before handing it over.

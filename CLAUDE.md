@@ -21,8 +21,10 @@ Read both before creating or editing anything under `content/` or `hands_on_codi
 
 ```
 make lint      # structural checks over content/
-make ingest    # load decks from content/flashcards into the flashcard app DB
-make app       # run the flashcard app (backend :8000, frontend :5173)
+make ingest    # load the decks into the flashcard app now and report deck problems
+make dev       # run the flashcard app locally (http://localhost:5173)
+make check     # everything: content lint, app code style, types, tests, browser tests
+make help      # every command, including phone setup (see flashcard_app/README.md)
 ```
 
 ## Skills

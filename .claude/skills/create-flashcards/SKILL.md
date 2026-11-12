@@ -53,4 +53,4 @@ Card design:
 
 ## 3. Finish
 
-Run `make lint` and fix what it reports. Report cards added per section and the id range. Remind the learner to run `make ingest` (or click Ingest in the app).
+Run `make lint` and fix what it reports. Report cards added per section and the id range, and tell the learner the cards reach the flashcard app at its next sync.

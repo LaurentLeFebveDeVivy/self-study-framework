@@ -12,37 +12,39 @@ content/
   flashcards/<course>/      decks, one per chapter (+ change_requests.jsonl)
   questions/<course>/       questions written while reading, one file per chapter
 hands_on_coding/<course>/   exercises, one directory per chapter
-flashcard_app/              local spaced-repetition app (FastAPI + React)
+flashcard_app/              offline spaced-repetition app for the phone (FastAPI + React PWA)
 tools/lint.py               structural checks over content/
 .claude/skills/             the skills listed below
 ```
 
 ## Setup
 
-Requirements: Python 3.11+, Node 18+, [Claude Code](https://claude.com/claude-code) for the skills.
+Requirements: macOS with [Homebrew](https://brew.sh), and [Claude Code](https://claude.com/claude-code) for the skills. `make lint` only needs Python 3.
 
 ```bash
 git clone <this repo> && cd self-study-framework
-make setup       # rebuilds flashcard_app/backend/.venv, installs pip + npm dependencies
-make ingest      # loads the decks from content/flashcards/ into the SQLite DB
-make app         # backend on :8000, frontend on http://localhost:5173
+make setup       # installs uv, Node and mkcert, and the flashcard app's dependencies
+make install     # serves the flashcard app from this Mac, in the background
+make phone-setup # installs it on your iPhone
 ```
 
-`make setup` creates the venv with `python3 -m venv`, falling back to `uv` or `virtualenv`. On Debian/Ubuntu without pyenv, install `python3-venv` first.
+The flashcard app runs on the iPhone, works offline, and syncs with the Mac over Wi-Fi. [`flashcard_app/README.md`](flashcard_app/README.md) explains every step, how to add more phones or move to a new Mac, and how to use the app.
 
 ## Makefile commands
 
-Run everything from the repository root.
+Run everything from the repository root. `make help` lists every command, grouped by task.
 
 | Command | What it does |
 |---|---|
 | `make lint` | Structural checks over `content/` and `hands_on_coding/`: frontmatter, numbering, TOC, tags, card ids and sources, question format, exercise layout. Run after every content change. |
-| `make setup` | One-time install of the flashcard app: rebuilds the backend venv from scratch and runs `npm install`. |
-| `make ingest` | Ingests new or changed cards from `content/flashcards/` into the DB. Cards are keyed by id, so re-running is always safe and study history is kept. |
-| `make app` | Runs backend (:8000) and frontend (:5173) together; Ctrl-C stops both. |
-| `make backend` | Backend only, with auto-reload. |
-| `make frontend` | Frontend only (Vite dev server). |
-| `make db-reset` | Deletes the SQLite DB, including all study history. Rebuild with `make ingest`. |
+| `make check` | Everything: `make lint`, then `make check-app` for the app's code style, types, unit tests and browser tests. CI runs both on every push to `main`. |
+| `make setup` / `make install` | Install the tools, then make this Mac serve the flashcard app: certificates, background server, firewall and daily backups. |
+| `make phone-setup` / `make device name=iphone` | Install the app on a phone, then pair it. |
+| `make ingest` | Loads the decks into the app now and reports problems. Not needed day to day: every sync picks up deck changes. |
+| `make status` / `make doctor` | Show what the app stores, and check the whole setup. |
+| `make deploy` | Publish a new version of the app to the phones. |
+| `make backup` | Back up the study history to the `data-backups` branch (also runs daily). |
+| `make dev` | Run the app locally with hot reload, on a separate database. |
 
 ## Skills
 
@@ -54,8 +56,8 @@ Invoke these in Claude Code from the repository root. Every skill reads `study_f
 | `/create-course @content/courses/<course>/plan.md [NN ...]` | Writes the chapters marked `[X]` in the plan with online research, one sub-agent per chapter, and an independent review pass per chapter before it is marked `reviewed`. |
 | `/revise-chapter @<chapter>.md <section> <instruction>, ...` | Revises the addressed sections without renumbering, updates the TOC, and lists the flashcards grounded in those sections so they can be regenerated. |
 | `/answer-questions @content/questions/<course>/NN_<chapter>.md` | Answers every open `- [ ]` question, and per question decides whether to revise the chapter and whether to add a flashcard. The core feedback loop. |
-| `/create-flashcards @content/courses/<course>[/NN_<chapter>.md] [sections]` | Generates or extends decks strictly grounded in the chapter: `recall` cards for exact knowledge, `explain` cards for the learning objectives. Then `make ingest`. |
-| `/update-flashcards` | Applies the open change requests made from the flashcard app's "request changes" button (`content/flashcards/change_requests.jsonl`) to the cards, keeping ids. Then `make ingest`. |
+| `/create-flashcards @content/courses/<course>[/NN_<chapter>.md] [sections]` | Generates or extends decks strictly grounded in the chapter: `recall` cards for exact knowledge, `explain` cards for the learning objectives. The app picks them up at its next sync. |
+| `/update-flashcards` | Applies the open change requests made in the flashcard app (`content/flashcards/change_requests.jsonl`) to the cards, keeping ids. The app picks up the changes at its next sync. |
 | `/create-exercise @content/courses/<course>/NN_<chapter>.md [sections]` | Creates a self-contained hands-on exercise directory (README, exercise.md, Makefile with setup/test/run/clean, tests, reference solution, data) and verifies the solution passes the tests. |
 | `/create-pdf @content/courses/<course> <instructions> ...` | Assembles selected courses, chapters, or sections into a book-style LaTeX PDF without altering the content. |
 
@@ -63,7 +65,7 @@ Invoke these in Claude Code from the repository root. Every skill reads `study_f
 
 1. Read a chapter. Write what you did not understand into `content/questions/<course>/NN_<chapter>.md` as `- [ ]` items.
 2. Run `/answer-questions` on that file. The chapter gets fixed where it was unclear, and cards get added where something is worth remembering.
-3. Study in the flashcard app (`make app`). Use "request changes" on any card that is wrong or unclear; apply them later with `/update-flashcards`.
+3. Study in the flashcard app on your phone, anywhere. Use **Request a change** on any card that is wrong or unclear, and apply the requests later with `/update-flashcards`.
 4. Practice with `/create-exercise` for the chapter.
 
-See [`flashcard_app/README.md`](flashcard_app/README.md) for the app's study modes, deck format, and API.
+See [`flashcard_app/README.md`](flashcard_app/README.md) for setting up and using the app, and its design document for how it works.

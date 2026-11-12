@@ -1,0 +1,25 @@
+name: CI
+
+# Listing branches keeps the data-backups branch from triggering any run.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: flashcard_app/.node-version
+      - run: corepack enable
+      - run: cd flashcard_app/backend && uv sync
+      - run: cd flashcard_app/frontend && pnpm install --frozen-lockfile
+      - run: cd flashcard_app/frontend && pnpm exec playwright install --with-deps webkit
+      - run: make check-app
+      # Separate, so a content problem never hides the state of the app, and the reverse.
+      - if: success() || failure()
+        run: make lint

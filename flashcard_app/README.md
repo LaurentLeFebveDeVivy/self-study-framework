@@ -1,156 +1,119 @@
 # Flashcards
 
-A fully local spaced-repetition flashcard app for the decks in `content/flashcards/`. Decks are
-human-readable **markdown files** (one per chapter, written by the `/create-flashcards` skill),
-get **ingested into a SQLite DB** that tracks your study history, and are studied through a
-**React frontend** talking to a **FastAPI backend**.
+A spaced-repetition app for the decks in `content/flashcards/`. You install it on your iPhone from your Mac, study offline, and it syncs with the Mac over your home Wi-Fi whenever both are awake. The Mac's browser can use the same app.
 
-```
-content/flashcards/<course>/NN_<chapter>.md ──(make ingest)──▶ SQLite (flashcard_app/data/flashcards.db)
-                                                                     ▲
-                                                                     │ FastAPI  :8000   (backend/)
-                                                                     ▼
-                                                                React + Vite :5173     (frontend/)
-                                                                     │
-          content/flashcards/change_requests.jsonl ◀── "request changes" button
+All commands run from the repository root. `make help` lists them all. The design is in [`docs/design_docs/0001_offline_phone_app.md`](docs/design_docs/0001_offline_phone_app.md).
+
+```text
+content/flashcards/*.md ──ingest at each sync──▶ Mac: FastAPI + SQLite ◀──HTTPS over Wi-Fi──▶ iPhone: installed app
+                                                      │                                        (works offline)
+content/flashcards/change_requests.jsonl ◀── export ──┘
 ```
 
-## Setup (once)
+## Set up a Mac
+Needs macOS with [Homebrew](https://brew.sh). It also works on a Mac that already runs Health Data: the two apps use different ports and share the certificate authority.
 
-Requirements: Python 3.11+, Node 18+.
+1. **Choose the Mac's name first.** The app's address is `https://<local hostname>.local:8444`, and the installed app is tied to it. Set the name you want to keep under **System Settings > General > Sharing > Local hostname**. If you change it later, reinstall the app on the phone after syncing.
+2. **Install the tools and dependencies:**
+   ```bash
+   make setup
+   ```
+3. **Make the Mac serve the app:**
+   ```bash
+   make install
+   ```
+   This builds the app, creates the HTTPS certificates, runs the server in the background (starting at login), lets it through the macOS firewall, schedules a daily backup, and finishes with `make doctor`. It asks for your password up to twice: once for the certificate authority, and once for the firewall.
+4. **Check it:** `make doctor` must end with "Everything looks good". Each failed check names the command that fixes it.
+
+## Connect a phone
+The phone must be on the same Wi-Fi as the Mac.
 
 ```bash
-make setup      # rebuilds backend/.venv from scratch, installs pip + npm dependencies
+make phone-setup        # Prints each step, the address and a QR code
+make device name=iphone # Prints a token once and copies it to the clipboard
 ```
 
-## Everyday commands (run from the repo root)
+In short:
+1. **Trust the certificate, once per phone.** Skip this if the phone already trusts this Mac's certificate, for example for Health Data. Otherwise AirDrop the file that `make phone-setup` reveals in Finder, then install it under **Settings > Profile Downloaded** and turn on full trust under **Settings > General > About > Certificate Trust Settings**. Without AirDrop, `make phone-ca-serve` offers the file over Wi-Fi.
+2. **Install the app.** Open the address in Safari, or scan the QR code, then tap **Share > Add to Home Screen > Open as Web App > Add**.
+3. **Pair it.** Open **Flashcards** from the Home Screen, not from Safari, go to **Settings**, and paste the token. With the same Apple ID on both devices, the token pastes straight from the Mac's clipboard. Your decks appear on the **Study** tab after the first sync.
+4. **Test it offline** with [the phone checklist](docs/phone_checklist.md).
 
-| Command | What it does |
+Each device needs its own token: `make device name=ipad`. `make devices` lists them, and `make device-revoke name=ipad` blocks one, for example a lost phone.
+
+## Studying
+- **Study tab:** your courses, then their chapters and sections, each with the cards due today and the new cards available today. **Study** starts a session for that scope. **More** offers practice, and so does tapping a section.
+- **Session:** tap the card or **Show answer**, then rate how well you recalled it. Each rating button shows when you will see the card again. **Undo** (the arrow) takes back the last rating. The **⋯** menu requests a change, suspends the card, or shows its history. On the Mac, use <kbd>Space</kbd> to reveal, <kbd>1</kbd> to <kbd>4</kbd> to rate, <kbd>U</kbd> to undo and <kbd>Esc</kbd> to leave.
+- **Ratings:** **Again** if you forgot. The card returns in a minute. **Hard** if you recalled it with real effort, **Good** if you recalled it, and **Easy** if it was effortless. Be honest, since the schedule depends on it.
+- **Explain cards** ask you to explain a concept in your own words. Do it, ideally out loud, before revealing the points your answer should cover.
+- **Scheduling** uses FSRS, which aims to show each card just before you would forget it. It targets 90% recall.
+- **New cards per day** is 20 by default, and you can change it in **Settings**. When today's new cards are done, a session offers to add 10 more.
+- **Practice** (all cards, or the ones you got wrong last time) shuffles the cards and does not change when they are due. Use it to cram before an exam, for example.
+- **Browse** searches all cards by text, tag or id, and filters by course and status. A card's page shows its schedule and history, and lets you suspend or unsuspend it.
+- **Sync** is automatic. The dot in the top corner shows the status. **Pending** only means changes are waiting for the Mac, which is normal away from home. Tap it to sync now, or to see any problem.
+
+## Day to day
+| Task | How |
 |---|---|
-| `make app` | Start backend (:8000) **and** frontend (:5173) together; Ctrl-C stops both |
-| `make ingest` | Scan `content/flashcards/` recursively and ingest **new/changed** cards |
-| `make backend` | Backend only (with auto-reload) |
-| `make frontend` | Frontend only |
-| `make db-reset` | Delete the DB (cards **and all study history**) |
+| New or edited cards | Nothing to do: the next sync picks up every change in `content/flashcards/`. `make ingest` loads them right away and reports problems |
+| Apply change requests | Run `/update-flashcards` in Claude Code. The requests are already in `content/flashcards/change_requests.jsonl` |
+| Publish a new app version | `make deploy`. The phone offers **Update** the next time it opens on the same network |
+| See what is stored | `make status`: data location, card and review counts, and deck problems |
+| Check the setup | `make doctor` |
+| Read the logs | `make logs` |
 
-Then open **http://localhost:5173**. The "⟳ Ingest" button in the UI does the same as
-`make ingest`.
+The server reads the decks of the branch that is checked out. If you study while a branch with draft cards is checked out, those cards appear. Switching back hides cards that are not on `main`, and they return with their history if they come back.
 
-## Using the app
+## Data and backups
+- **Live data** is in `~/Library/Application Support/Flashcards`: the database, certificates, logs and backup worktree. It is never in the repository's working copy.
+- **The phone keeps a full copy** of every card and your whole study history, so it works for as long as you like without the Mac.
+- **Backups:** `make backup`, which runs daily after `make install`, commits a snapshot of the database to the `data-backups` branch on GitHub. It refuses to push if the repository is public. The snapshot holds your study history and change requests. Cards are rebuilt from the decks.
+- **Restore** a snapshot:
+  ```bash
+  make service-uninstall
+  git -C "$HOME/Library/Application Support/Flashcards/backup-worktree" log --oneline   # Find a version
+  make restore file=/path/to/flashcards.db
+  make service-install
+  ```
+  Devices re-send anything newer than the snapshot the next time they sync.
 
-- **Decks**: courses, their chapters (in chapter order), and sections, with live counts.
-  Four study modes at every level:
-  - **Due**: spaced-repetition queue, cards whose due date has passed (new cards are due
-    immediately). This is the mode for daily studying.
-  - **New**: only never-seen cards, in deck order.
-  - **Wrong**: cards you rated *Again* on their most recent review.
-  - **Cram all**: everything in the selection, shuffled, ignoring due dates.
-- **Study**: read the question, reveal with <kbd>Space</kbd>, rate with
-  <kbd>1</kbd>–<kbd>4</kbd> (Again / Hard / Good / Easy), exit with <kbd>Esc</kbd>.
-  Cards rated *Again* are re-queued at the end of the same session and come back
-  10 minutes later in the Due queue. Each card shows its kind (`recall` or `explain`),
-  its chapter section, the section number it is grounded in (`§3.5`), its tags, and its id.
-- **Request changes**: after revealing a card, click *✎ request changes*, describe in
-  plain language what should change, and *Save*. The request is appended to
-  `content/flashcards/change_requests.jsonl` with `status: open`. Run `/update-flashcards`
-  in Claude Code to apply all open requests, then `make ingest`.
-- **Browse**: filter by course/chapter/section, full-text search (question, answer, tags,
-  id), per-card stats (due date, last visit, last result, interval, lapses), expand a row
-  to see Q + A, request changes, and suspend/unsuspend cards.
-- Math (`$...$`, `$$...$$`) is rendered with KaTeX. Mermaid is not rendered.
+## Move to a new Mac
+1. On the old Mac, sync every device, then run `make backup`.
+2. On the new Mac, set the same local hostname as the old one, so the installed apps keep working. Clone the repository, then run `make setup`.
+3. Restore the study history:
+   ```bash
+   git fetch origin data-backups
+   git show origin/data-backups:flashcards.db > /tmp/flashcards.db
+   make restore file=/tmp/flashcards.db
+   ```
+4. Run `make install`. The new Mac has a new certificate authority, so each phone must trust the new certificate (step 1 of "Connect a phone"). Its paired tokens still work, since they are in the restored database.
 
-### Scheduling (SM-2)
+With a different hostname instead, connect each phone as a new device. On a phone, first sync with the old Mac. Then remove the app and install it again from the new address. Its history returns from the new Mac.
 
-Each card carries an ease factor (starts at 2.5) and an interval. *Good* answers step the
-interval 1 day → 6 days → interval × ease; *Hard* grows it slowly and lowers ease;
-*Easy* grows it faster and raises ease; *Again* resets the streak, lowers ease, counts a
-lapse, and schedules the card 10 minutes out. Intervals are capped at 365 days.
+## Troubleshooting
+| Symptom | Cause and fix |
+|---|---|
+| Sync stays on **Pending** | The phone cannot reach the Mac. Check that the Mac is awake and on the same Wi-Fi, then run `make doctor` |
+| Safari warns about the certificate | The phone does not trust the certificate authority yet. Redo step 1 of "Connect a phone" |
+| **The server no longer accepts this device's token** | The token was revoked, or the server's database was replaced. Run `make device name=iphone` and paste the new token |
+| **Some decks on the Mac could not be read** | A deck file breaks the format. `make lint` shows where. The deck's cards stay as they were until it is fixed |
+| The app shows an old version | Open it on the same Wi-Fi as the Mac, and wait for **Update** on the Study tab |
+| `make install` fails at the certificates | Run `make certs` on its own, and enter your password when `mkcert` asks |
 
-## Deck file format
-
-The authoritative spec is `study_framework.md` (section "Flashcards"). The ingester parses:
-
-```markdown
----
-course: machine_learning
-chapter: 7
----
-# gRPC and Protocol Buffers
-
-## 1. RPC and gRPC Fundamentals
-
-### Q: What is a Remote Procedure Call?
-id: machine_learning-07-0001
-source: 1.1
-kind: recall
-tags: grpc
-
-A communication model where a program calls a function that executes on a
-different machine, while the call site looks like a normal function call.
-
-### Q: What does this encode to on the wire?
-id: machine_learning-07-0002
-source: 3.5
-kind: recall
-tags: protobuf, serialization
-
-```go
-// question continues here: code the question refers to
+## Layout
+```text
+backend/    FastAPI app: deck parsing and ingest, sync service, change request export,
+            backups, Alembic migrations and the CLI behind the make commands
+frontend/   React PWA: screens, FSRS scheduling, local database and sync engine
+scripts/    Certificates, background services, phone setup and diagnostics
+docs/       Design document and the iPhone checklist
 ```
 
-A:
-
-The answer starts after a standalone `A:` line (only needed when the question
-itself has body content like a code block).
+## Development
+```bash
+make dev          # The app at http://localhost:5173, with its own database in flashcard_app/.dev-data
+make dev-device   # A token for the development database. Paste it in Settings
+make check        # Content lint, code style, types, unit tests and browser tests
 ```
 
-Rules:
-
-- Frontmatter with `course` and `chapter`; exactly one `# <chapter title>` heading.
-- `## <N>. <Section title>` groups cards, copied verbatim from the chapter.
-- Each card is `### Q: <question on one line>` followed directly by the metadata lines
-  `id`, `source`, `kind`, `tags`; everything after until the next heading is the answer
-  (full markdown: code blocks, tables, lists, LaTeX).
-- `id` is `<course>-<NN>-<seq>` and globally unique; `kind` is `recall` or `explain`.
-- Optional standalone `A:` line splits question-body from answer for code-reading cards.
-- Never use `#`/`##`/`###` headings inside answer bodies.
-
-### Ingestion & dedup
-
-A card's identity is its `id`. Re-running `make ingest` is always safe:
-
-- unknown id → **added** (due immediately, as a new card)
-- known id with changed question/answer/tags/section/source/kind → **updated in place**, study history kept
-- otherwise → **unchanged**
-
-Cards ingested before ids existed (keyed by chapter + question text) adopt the new id on
-the first ingest if their question text is unchanged, so no history is lost by migrating a
-deck. Deleting a card from a deck does not delete it from the DB (suspend it, or
-`make db-reset` to rebuild from scratch).
-
-## What's stored (SQLite)
-
-`flashcard_app/data/flashcards.db` (git-ignored), two tables:
-
-- **cards**: id, course, chapter number and title, section, source, kind, question, answer,
-  tags, source file, plus study state: ease, interval, repetitions, lapses, due date, last
-  visit, last result, suspended.
-- **reviews**: one row per review: timestamp, rating, correct/incorrect, interval
-  before/after, ease after. (Full audit trail of your studying.)
-
-The DB is derived data plus your history; the markdown decks remain the source of truth
-for content.
-
-## API (for scripting)
-
-- `GET  /api/chapters`: chapters (with course, chapter number) and sections with total/new/due/wrong counts
-- `GET  /api/cards?course=&chapter=&section=&search=`: browse cards with stats
-- `GET  /api/study/queue?mode=due|new|wrong|all&course=&chapter=&section=&limit=`
-- `POST /api/review` `{card_id, rating}` (0=Again 1=Hard 2=Good 3=Easy)
-- `POST /api/cards/{id}/suspend` `{suspended}`
-- `POST /api/cards/{id}/change_request` `{request}`: appends to `change_requests.jsonl`
-- `GET  /api/change_requests?status=open`
-- `POST /api/ingest` `{paths?}`: defaults to `content/flashcards/`
-- `GET  /api/stats`: totals, today's review count and recall rate, open change requests
-
-Environment overrides: `FLASHCARDS_DB`, `FLASHCARDS_DIR`, `CHANGE_REQUESTS_FILE`.
+`make dev` reads the real decks, but writes change requests to `.dev-data/change_requests.jsonl`. After changing the API, run `make api-types`. After changing a database model, run `make migration m="describe the change"`. CI runs `make check` on every push to `main` and on pull requests.

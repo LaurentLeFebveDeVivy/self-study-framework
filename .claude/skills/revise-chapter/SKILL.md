@@ -28,4 +28,4 @@ For each pair:
 
 ## 4. Finish
 
-Run `make lint`, fix what it reports, and summarize: sections changed, what changed, cards affected. Remind the learner to run `make ingest` if cards changed.
+Run `make lint`, fix what it reports, and summarize: sections changed, what changed, cards affected. If cards changed, tell the learner the changes reach the flashcard app at its next sync.

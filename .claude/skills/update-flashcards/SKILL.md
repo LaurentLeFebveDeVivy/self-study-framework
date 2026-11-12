@@ -20,4 +20,4 @@ Rewrite the file preserving every line, including already applied or rejected on
 
 ## 2. Finish
 
-Run `make lint` and fix what it reports. Summarize applied and rejected requests by id, then prompt the learner to run `make ingest` (updated cards keep their study history because the app keys cards by id).
+Run `make lint` and fix what it reports. Summarize applied and rejected requests by id, and tell the learner the updated cards reach the flashcard app at its next sync, keeping their study history because the app keys cards by id.

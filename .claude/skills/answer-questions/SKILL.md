@@ -31,4 +31,4 @@ Ask the learner (AskUserQuestion) only when a question is ambiguous or when a re
 
 ## 3. Finish
 
-Run `make lint` and fix what it reports. Summarize: questions answered, sections revised, cards added (ids). Remind the learner to run `make ingest` if cards were added.
+Run `make lint` and fix what it reports. Summarize: questions answered, sections revised, cards added (ids). If cards were added, tell the learner they reach the flashcard app at its next sync.
