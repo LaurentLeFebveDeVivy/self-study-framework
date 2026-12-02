@@ -29,4 +29,4 @@ make help      # every command, including phone setup (see flashcard_app/README.
 
 ## Skills
 
-`/plan-course`, `/create-course`, `/add-chapter`, `/revise-chapter`, `/answer-questions`, `/create-flashcards`, `/update-flashcards`, `/create-exercise`, `/create-pdf`. Their contracts are in `study_framework.md` under Skills; their instructions in `.claude/skills/`.
+`/plan-course`, `/create-course`, `/add-chapter`, `/revise-chapter`, `/answer-questions`, `/create-flashcards`, `/create-flashcards-from-own-questions`, `/update-flashcards`, `/create-exercise`, `/create-pdf`. Their contracts are in `study_framework.md` under Skills; their instructions in `.claude/skills/`.

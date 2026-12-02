@@ -18,6 +18,7 @@ content/
   tags.md                          controlled tag vocabulary
   courses/<course>/NN_<chapter>.md chapters (+ plan.md, the course planning artifact)
   flashcards/<course>/NN_<chapter>.md
+  flashcards/<course>/raw/NN_<chapter>.md hand-written question-answer pairs, converted by /create-flashcards-from-own-questions
   flashcards/change_requests.jsonl change requests made from the flashcard app
   questions/<course>/NN_<chapter>.md
 hands_on_coding/<course>/NN_<chapter>/
@@ -115,6 +116,7 @@ While reading a chapter, I write down what I did not understand or what the chap
   ```
   `request_id` is `cr-<date>-<8 hex digits>`, unique per request. `status` is `open`, `applied`, or `rejected`. The `/update-flashcards` skill processes open requests.
 - The app picks up new and changed decks at its next sync, with no command needed. `make ingest` loads them right away and reports deck problems.
+- **Raw decks.** Cards I write myself while reading live in `content/flashcards/<course>/raw/NN_<chapter>.md`, one file per chapter, mirroring the deck name. The file is deliberately unformatted: question-answer pairs separated by blank lines, `Q:`/`A:` prefixes optional, with optional bracket hints in the question (`[recall]`, `[explain]`, `[source: 3.2]`, `[tags: a, b]`, `[expand: what to add]`) and HTML comments as notes to the agent. Neither lint nor the app reads this directory. `/create-flashcards-from-own-questions` converts the pairs into the deck above, reformatting and correcting real mistakes only, and marks each converted entry with `<!-- id: ... -->` so re-runs convert only new entries.
 
 ### Hands-on Coding Exercises
 - Hands-on coding exercises are practical exercises on the theory presented in the chapters. They are NOT single-line placements but proper end-to-end implementations. Code skeletons are welcome where creating the interface/API is not itself an important learning experience; otherwise, the learner makes the API decisions.
@@ -176,6 +178,13 @@ The skills live in `.claude/skills/` and make content creation and revision effi
 - Chapter: `/create-flashcards @content/courses/<course>/NN_<chapter>.md`
 - Sections: `/create-flashcards @content/courses/<course>/NN_<chapter>.md 3.2, 4`
 - Creates or extends the deck. Existing cards are kept; new cards get the next free ids. Recall cards cover exact knowledge; explain cards cover the learning objectives. Finishes by telling the user the cards reach the app at its next sync.
+
+### `/create-flashcards-from-own-questions @content/flashcards/<course>/raw/NN_<chapter>.md`: Flashcards from Hand-Written Pairs
+- Converts the question-answer pairs I wrote in the raw file into cards in the deck `content/flashcards/<course>/NN_<chapter>.md`, appending with the next free ids and keeping existing cards untouched.
+- The agent is a formatter and proofreader, not an author: it applies markdown, math, and code formatting, fixes spelling, grammar, and terminology, and corrects actual mistakes verified against the chapter (each correction is reported with the justifying section). It does not rewrite, shorten, extend, split, merge, or reorder entries, and adds context only where an entry carries an explicit `[expand: ...]` hint.
+- `source`, `kind`, and `tags` come from the entry's hints when given, otherwise from the chapter (most specific grounding section; explain for explain/compare/trace questions with list answers, recall otherwise; tags from the chapter and section tags). An entry no section covers is asked about, not guessed.
+- Converted entries are marked with `<!-- id: ... -->` in the raw file; entries already marked, or without an answer, are skipped and reported.
+- Finishes with `make lint` and by telling the user the cards reach the app at its next sync.
 
 ### `/update-flashcards`: Flashcard Updates
 - Applies all `open` entries in `content/flashcards/change_requests.jsonl` to the referenced cards (keeping their ids), sets their status to `applied` (or `rejected` with a `note` when the request is wrong). Ambiguous requests are clarified with the user.
