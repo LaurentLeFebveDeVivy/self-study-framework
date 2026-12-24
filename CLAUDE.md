@@ -4,8 +4,9 @@ This repository is a personal study framework. Every session, skill or not, foll
 
 - `study_framework.md`: the spec. Content types (chapters, questions, flashcards, exercises), their exact file formats, the repository layout, the quality gate, and the skills.
 - `learner.md`: who the learner is, what they know, and how they learn best. All content is written for this person.
+- `learner.private.md`, if it exists: private additions to `learner.md`. It is gitignored; never copy its contents into committed files.
 
-Read both before creating or editing anything under `content/` or `hands_on_coding/`.
+Read them before creating or editing anything under `content/` or `hands_on_coding/`.
 
 ## Rules that apply to every session
 

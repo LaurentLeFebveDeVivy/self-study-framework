@@ -1,3 +1,5 @@
+If `learner.private.md` exists next to this file, read it too: it holds private additions that are not committed.
+
 ## Background
 
 ### Education

@@ -46,3 +46,14 @@ bin/
 .DS_Store
 .idea/
 .vscode/
+
+# Private content, kept on this machine only (never commit it: the repository is public)
+learner.private.md
+content/courses/actor_safety_intelligence/
+content/flashcards/actor_safety_intelligence/
+content/questions/actor_safety_intelligence/
+content/hands_on_exercises/actor_safety_intelligence/
+hands_on_coding/actor_safety_intelligence/
+assets/actor_safety_intelligence/
+# Loose images from the private course. Public images go in assets/<course>/<chapter>/.
+/assets/*.png
