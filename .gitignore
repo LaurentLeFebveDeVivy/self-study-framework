@@ -26,14 +26,15 @@ flashcard_app/.e2e-data/
 *.db-shm
 *.pem
 
-# Build directories (exercises)
+# Build directories
 build/
 bazel-*/
 bin/
 *.o
 *.a
 
-# PDFs built from content
+# PDFs built from content (/create-pdf writes to pdf/, which may contain private courses)
+pdf/
 *.aux
 *.log
 *.out
@@ -51,9 +52,8 @@ bin/
 learner.private.md
 content/courses/actor_safety_intelligence/
 content/flashcards/actor_safety_intelligence/
-content/questions/actor_safety_intelligence/
 content/hands_on_exercises/actor_safety_intelligence/
-hands_on_coding/actor_safety_intelligence/
+archive/courses/actor_safety_intelligence/
 assets/actor_safety_intelligence/
 # Loose images from the private course. Public images go in assets/<course>/<chapter>/.
 /assets/*.png

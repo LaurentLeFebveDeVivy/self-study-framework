@@ -31,7 +31,7 @@ help: ## Show this list of commands
 	@awk 'BEGIN {FS = ":.*## "} /^##@/ {printf "\n\033[1m%s\033[0m\n", substr($$0, 5)} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36mmake %-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 ##@ Content
-lint: ## Check the structure of content/ and hands_on_coding/ (run after every content change)
+lint: ## Check the structure of content/ (run after every content change)
 	python3 tools/lint.py
 
 check: lint check-app ## Run every check: content structure, then the flashcard app

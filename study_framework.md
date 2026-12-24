@@ -1,93 +1,80 @@
 # Study Framework
 
 ## Introduction and Purpose
-The goal of this repository is to provide an efficient study framework. Today's agentic tools make it incredibly easy to create study content (summaries, entire courses, flashcards, etc.). The challenges lie in:
-- Creating content that is meaningful, accurate, complete, well-scoped (w.r.t. the user's study goals), and personalized to how I learn best (e.g., I am a visual learner).
-- Absorbing the content as a human. With how easy it is to get an answer to challenging questions, I tend to accept these answers (if they solve the problem) and move on. Sometimes little time is spent on properly understanding the code, concepts, and specifics.
+The goal of this repository is an efficient study framework. Agents make it easy to generate study content, but generated chapters turned out not to be good enough, and reading them made it too easy to accept an explanation and move on without properly understanding it.
 
-That is to say, the aim is to provide a study framework that allows me to absorb and properly understand reviewed, high-quality, personalized, AI-generated content as fast as possible.
+So the work is split by what each side does best:
+- **I write**: the chapters and the questions I want to be tested on. Writing a chapter is how I understand the material; choosing the questions is how I decide what is worth remembering.
+- **Agents assist**: they answer my questions from my own chapters to build flashcards, review my chapters for errors and gaps, and propose what a course is still missing. They never write chapter text, and they never answer from outside knowledge.
 
-The framework has four content types that form a loop: **chapters** teach, **questions** capture what I did not understand while reading and feed back into chapter revisions, **flashcards** move the content into long-term memory, and **hands-on exercises** turn theory into practice.
+The loop:
+1. I write a chapter and, while writing or rereading it, raw questions for it.
+2. `/create-flashcards` turns the raw questions into flashcards, answered strictly from the chapter, and lists the questions the chapter cannot answer.
+3. `/review-chapter` points out what in the chapter is inconsistent, wrong, or missing. I fix it by hand.
+4. `/propose-chapters` suggests what the course should cover next.
+5. I study the cards in the flashcard app on my phone, and request changes to cards from there (`/update-flashcards` applies them).
 
 ## Repository Layout
 ```
-study_framework.md                 this document (the spec every skill follows)
-learner.md                         who the learner is and how to teach them
-CLAUDE.md                          entry point for agents: points at the two files above
+study_framework.md                      this document (the spec every skill follows)
+learner.md                              who the learner is and how they learn best
+CLAUDE.md                               entry point for agents: points at the two files above
 content/
-  tags.md                          controlled tag vocabulary
-  courses/<course>/NN_<chapter>.md chapters (+ plan.md, the course planning artifact)
-  flashcards/<course>/NN_<chapter>.md
-  flashcards/<course>/raw/NN_<chapter>.md hand-written question-answer pairs, converted by /create-flashcards-from-own-questions
-  flashcards/change_requests.jsonl change requests made from the flashcard app
-  questions/<course>/NN_<chapter>.md
-hands_on_coding/<course>/NN_<chapter>/
-flashcard_app/                     offline spaced-repetition app for the phone, synced with the Mac (see its README)
-tools/lint.py                      structural checks over content/ (make lint)
-.claude/skills/<skill>/SKILL.md    the skills described below
+  tags.md                               controlled tag vocabulary for flashcards
+  courses/<course>/NN_<chapter>.md      chapters, written by me
+  flashcards/<course>/raw/NN_<chapter>.md raw questions, written by me
+  flashcards/<course>/NN_<chapter>.md   decks, made by /create-flashcards
+  flashcards/<course>/retired_ids.txt   card ids that must never be used again
+  flashcards/change_requests.jsonl      change requests made from the flashcard app
+  hands_on_exercises/<course>/          my own exercise notes (free-form, not used by skills)
+archive/courses/<course>/               old agent-written chapters, for reference only (not linted, not used as content)
+assets/<course>/<chapter>/              images used by chapters
+flashcard_app/                          offline spaced-repetition app for the phone, synced with the Mac (see its README)
+tools/lint.py                           structural checks over content/ (make lint)
+.claude/skills/<skill>/SKILL.md         the skills described below
 ```
-`<course>` is a `snake_case` directory name. `NN` is a two-digit chapter number. All four content directories mirror the same `<course>/NN_<chapter>` structure.
+`<course>` is a `snake_case` directory name. `NN` is a two-digit chapter number. Chapters, raw question files, and decks share the same `<course>/NN_<chapter>.md` name.
 
 ## Content Types
 
 ### Courses
-A course is a collection of chapters grouped under a single high-level term. The name of the course should accurately represent what chapters it can contain. For example, a course called Machine Learning can contain chapters such as Isolation Forests and GBMs, but not HTTP fundamentals. Different courses can have overlapping areas though. Courses are persisted as subdirectories of `content/courses`. Example: `content/courses/machine_learning`.
+A course is a collection of chapters grouped under a single high-level term. The name of the course should accurately represent what chapters it can contain. For example, a course called Machine Learning can contain chapters such as Isolation Forests and GBMs, but not HTTP fundamentals. Different courses can have overlapping areas though. Courses are subdirectories of `content/courses`, for example `content/courses/machine_learning`.
 
-The only non-chapter file allowed in a course directory is `plan.md`, the planning artifact produced by `/plan-course`.
+A course directory holds chapters. Any other `.md` file in it, such as a `0X_<topic>.md` placeholder for a chapter not yet numbered, is ignored by the skills except as a hint of what I intend to write (lint warns about it).
 
 ### Chapters
-A chapter is a single markdown file capturing one (still high-level) concept of a course. Chapters are numbered `NN_<chapter_name>.md` and ordered so that a chapter only builds on lower-numbered chapters. The content must be extremely high quality and grounded where possible.
+A chapter is a single markdown file capturing one (still high-level) concept of a course, named `NN_<chapter_name>.md`. I write it by hand, in whatever style serves the material. The only required structure is what the skills and flashcards rely on:
 
-**Structure** (in this order):
-1. YAML frontmatter:
-   ```yaml
-   ---
-   course: machine_learning
-   chapter: 3
-   title: Isolation Forests
-   tags: [anomaly-detection, tree-models]      # from content/tags.md
-   prerequisites: [1, 2]                        # chapter numbers; other courses as course/NN
-   status: planned | drafted | reviewed         # reviewed = passed the review gate
-   last_revised: 2026-10-15
-   ---
-   ```
-2. `# <title>` as the only H1.
-3. `## Learning Objectives`: 4 to 8 bullets, each starting with a verb ("Explain why...", "Trace how..."). Objectives are the contract for the chapter and the seed for explain-type flashcards.
-4. `## Table of Contents`: links to all numbered sections and subsections.
-5. Numbered body sections: `## 3. Title`, `### 3.5 Title`, `#### Title` (sub-sub-sections are unnumbered). Numbers are stable addresses used by skills, flashcards, and questions. Optional section tags go directly under a heading as `<!-- tags: a, b -->`.
-6. `## Key Takeaways`: the 5 to 10 sentences to carry away.
-7. `## References`: the sources that grounded the chapter, as links. Only sources that were actually consulted.
+- Exactly one `# <Title>` heading, the chapter's title.
+- Numbered sections `## N. Title`, starting at 1 and contiguous, and numbered subsections `### N.M Title`, contiguous within their section. Deeper headings (`#### ...`) are free-form. Unnumbered `##` headings, such as `## References`, may follow the numbered ones.
+- Section numbers are **stable addresses**: every flashcard points at one through its `source`. Renumbering a section that has cards silently points their `source` at the wrong text (lint only catches numbers that no longer exist), so add new sections at the end of a section, and regenerate the affected cards when renumbering is unavoidable.
+- Local links and images resolve (images live in `assets/<course>/<chapter>/`, linked relatively).
+- Math: inline `$...$`, display `$$...$$` (LaTeX). Code blocks are fenced.
 
-A `status: planned` chapter contains only frontmatter and the H1.
-
-**Writing rules:**
-- Important terms, definitions, or sentences are highlighted in bold. New terms are defined precisely when first used.
-- Diagrams: mermaid for flows, sequences, state machines, and architectures. Monospace tables or ASCII for byte layouts, matrices, tensor shapes, and step-by-step state traces, which mermaid cannot draw.
-- Math: inline `$...$`, display `$$...$$` (LaTeX).
-- Code blocks are fenced with a language. Every block presented as runnable has actually been run or compiled by the author; illustrative fragments are labelled as such in the surrounding prose.
-- Size: target 60 to 120 minutes of reading, roughly 800 to 2,500 lines. Chapters beyond 3,000 lines are split (lint warns).
-- Everything in `learner.md` applies.
-
-### Questions
-While reading a chapter, I write down what I did not understand or what the chapter left open. Questions live in `content/questions/<course>/NN_<chapter>.md`, grouped under the chapter's section headings:
+### Raw Questions
+While writing or reading a chapter, I write the questions I want to be tested on into `content/flashcards/<course>/raw/NN_<chapter>.md`, the same name as the chapter:
 ```markdown
-## 3. Protobuf Serialization and Wire Format
-- [ ] Is each HTTP/2 stream a separate TCP connection?
-- [x] Why are field numbers 1 to 15 special?
-  - **Answer:** ... (concise, grounded in the chapter or in a cited source)
-  - **Action:** revised 3.5 | added card <id> | none
+## 2. Kafka and Google Cloud Pub/Sub
+
+- Q: What is a committed offset in Kafka?
+- Q: Describe the high-level Kafka architecture.
+- Q: What is a broker in Kafka? <!-- id: actor_safety_intelligence-06-0003 -->
 ```
-`[ ]` is open, `[x]` is answered. The `/answer-questions` skill answers open questions, and for each one decides whether the chapter needs a revision (the chapter was unclear or incomplete) and whether a flashcard should be added (the question probes something worth remembering). This loop is what turns "I accepted the answer and moved on" into a fixed chapter and a card I will be tested on.
+- A question is a top-level line starting with `- Q:`. Indented lines below it continue it (a formula or code that belongs to the question).
+- `## N. Title` headings group questions by section. They are optional and only hint where the answer is.
+- Indented `- A: ...` items are my own notes. Agents never use them as answers; they only report where my note and the chapter disagree.
+- An HTML comment on or under a question is a note to the agent (for example "make this an explain card").
+- `/create-flashcards` appends `<!-- id: ... -->` to every question it turned into a card. Unmarked questions are the ones still to convert, including those the chapter could not answer yet.
+
+The flashcard app does not read this directory.
 
 ### Flashcards
-- Flashcards are generated by an AI agent, typically through invoking a skill that targets a specific course, chapter, or section.
-- Flashcards probe my understanding of the content in the chapters. They are designed in a way that helps me transfer the knowledge into long-term memory.
-- Flashcards do NOT invent any questions that fall beyond what is covered in the chapters. They must always be grounded in a section/subsection of a chapter and state where they are from.
+- Flashcards are made by `/create-flashcards` from my raw questions. Each answer comes **only from the chapter**: an answer may paraphrase, condense, and combine what the chapter says, but never adds anything the chapter does not contain. A question the chapter does not fully answer gets no card; it is reported instead, so I can extend the chapter or reword the question.
 - Two kinds:
   - `recall`: a little piece of exact knowledge (e.g., how is Cohen's kappa defined?). The question requests a clear answer.
-  - `explain`: a higher-level, somewhat open-ended question where I explain the concept myself. The answer is the list of points my explanation should have touched on, each with a short explanation. Explain cards typically derive from the chapter's learning objectives.
-- Flashcards support LaTeX math (`$...$`, `$$...$$`) and fenced code. No mermaid in cards.
-- One deck file per chapter at `content/flashcards/<course>/NN_<chapter>.md`, mirroring the course directory. Format:
+  - `explain`: a higher-level, somewhat open-ended question where I explain the concept myself. The answer is the list of points my explanation should have touched on, each with a short explanation.
+- Flashcards support LaTeX math (`$...$`, `$$...$$`) and fenced code. No mermaid, no images in cards.
+- One deck file per chapter at `content/flashcards/<course>/NN_<chapter>.md`. Format:
   ```markdown
   ---
   course: machine_learning
@@ -105,95 +92,52 @@ While reading a chapter, I write down what I did not understand or what the chap
 
   $s(x, n) = 2^{-E[h(x)]/c(n)}$ where ...
   ```
-  - `## <N>. <Title>` headings are copied verbatim from the chapter's sections.
-  - `### Q: <question>`; a standalone `A:` line separates question body from answer when the question needs a code block.
-  - `id` is globally unique and never reused: `<course>-<NN>-<seq>`, four-digit sequence per chapter, assigned by taking the highest existing sequence in the deck plus one. The flashcard app keys cards by `id`, so rewording a question keeps its study history.
+  - `# <Title>` is the chapter's title. `## <N>. <Title>` headings are copied verbatim from the chapter's sections.
+  - `### Q: <question>`; a standalone `A:` line separates question body from answer when the question needs a code block or formula.
+  - `id` is globally unique and never reused: `<course>-<NN>-<seq>`, four-digit sequence per chapter, assigned by taking the highest existing sequence in the deck and in `retired_ids.txt` plus one. The flashcard app keys cards by `id`, so a regenerated or reworded card keeps its study history.
   - `source` is the section or subsection number the card is grounded in (lint verifies it exists in the chapter).
-  - `kind` is `recall` or `explain`. `tags` are from `content/tags.md`.
+  - `kind` is `recall` or `explain`. `tags` are optional, from `content/tags.md`.
+- **Retired ids.** When a card leaves a deck, its id goes into `content/flashcards/<course>/retired_ids.txt`. The app keeps the study history of removed cards and revives it when the same id comes back, so reusing an id would give a new question someone else's history. Lint rejects decks that use a retired id.
 - The flashcard app can request a change to any card. The request is typed in natural language, possibly offline on the phone, and the Mac appends it to `content/flashcards/change_requests.jsonl` when the device syncs, one JSON object per line:
   ```json
   {"request_id": "cr-20261015-3f9a2c41", "card_id": "machine_learning-03-0007", "source_file": "content/flashcards/machine_learning/03_isolation_forests.md", "request": "The answer should mention c(n) is the average path length of an unsuccessful BST search.", "created_at": "2026-10-15T09:12:00Z", "status": "open", "applied_at": null, "note": null}
   ```
-  `request_id` is `cr-<date>-<8 hex digits>`, unique per request. `status` is `open`, `applied`, or `rejected`. The `/update-flashcards` skill processes open requests.
+  `request_id` is `cr-<date>-<8 hex digits>`, unique per request. `status` is `open`, `applied`, or `rejected`. `/update-flashcards` processes open requests, under the same grounding rule.
 - The app picks up new and changed decks at its next sync, with no command needed. `make ingest` loads them right away and reports deck problems.
-- **Raw decks.** Cards I write myself while reading live in `content/flashcards/<course>/raw/NN_<chapter>.md`, one file per chapter, mirroring the deck name. The file is deliberately unformatted: question-answer pairs separated by blank lines, `Q:`/`A:` prefixes optional, with optional bracket hints in the question (`[recall]`, `[explain]`, `[source: 3.2]`, `[tags: a, b]`, `[expand: what to add]`) and HTML comments as notes to the agent. Neither lint nor the app reads this directory. `/create-flashcards-from-own-questions` converts the pairs into the deck above, reformatting and correcting real mistakes only, and marks each converted entry with `<!-- id: ... -->` so re-runs convert only new entries.
-
-### Hands-on Coding Exercises
-- Hands-on coding exercises are practical exercises on the theory presented in the chapters. They are NOT single-line placements but proper end-to-end implementations. Code skeletons are welcome where creating the interface/API is not itself an important learning experience; otherwise, the learner makes the API decisions.
-- Each exercise lives in `hands_on_coding/<course>/NN_<chapter>/` and contains:
-  - `README.md`: introduction, prerequisites, setup instructions, how to run tests.
-  - `exercise.md`: the exercise and its sub-exercises, each referencing the chapter sections it practices.
-  - `Makefile` with `setup` (installs all dependencies into the directory from scratch, unless setup is itself part of the exercise), `test`, `run`, and `clean`.
-  - `tests/`: the tests I run to verify my implementation. Tests are the definition of done.
-  - `solution/`: a reference implementation. I am trusted not to open it before finishing.
-  - Data, if required, as a populated SQLite `.db` file. If direct population is not possible, a CSV plus an ingest script. Data is curated, clean, and has a proper data model.
-- The environment is self-contained: no system-wide installs (venv, go module, or cmake build directory inside the exercise directory). Languages follow the team's stack (Python, Go, C++, Java), chosen to match the chapter.
 
 ### Tags
-`content/tags.md` is the controlled vocabulary: one tag per line with a one-line meaning. Chapter frontmatter, section comments, and flashcards use only tags from this file. New tags are added to the file first.
+`content/tags.md` is the controlled vocabulary for flashcard tags: one tag per line with a one-line meaning. New tags are added to the file first.
 
 ## Quality Gate
-"High quality" is enforced, not assumed:
-- `make lint` runs `tools/lint.py`, which checks: frontmatter present and valid; exactly one H1; required sections present; numbered sections contiguous; TOC matches the headings; tags in the vocabulary; chapter length; flashcard IDs unique and well-formed; every card `source` resolves to a section in its chapter; `kind` valid; question files and decks have a matching chapter; change request lines are valid JSON.
-- `/create-course` ends every chapter with an independent review pass by a separate agent, working from a checklist: technical accuracy, every section grounded, no black boxes, `learner.md` adherence, runnable code actually run. A chapter is `status: reviewed` only after it passed.
-- Revising a section (`/revise-chapter`) lists the flashcards whose `source` points into the revised sections and offers to regenerate them.
+- `make lint` runs `tools/lint.py`, which checks: one H1 and contiguous, well-formed numbered sections per chapter; local links and images resolve; deck frontmatter and headings match the chapter; card ids well-formed, unique, and not retired; every card `source` resolves to a section of its chapter; `kind` valid; tags in the vocabulary; raw files belong to a chapter and their id markers point at real cards; change request lines are valid JSON.
+- `/create-flashcards` has every drafted card checked by an independent sub-agent against the chapter text before writing it.
+- `/review-chapter` is the content check for chapters: it reports what is inconsistent, wrong, or missing, with evidence, and I decide what to fix.
 
 ## Skills
-The skills live in `.claude/skills/` and make content creation and revision efficient. Every skill reads `study_framework.md` and `learner.md` before acting, and runs `make lint` before finishing. `CLAUDE.md` ensures ad-hoc sessions follow the same rules.
+The skills live in `.claude/skills/`. Every skill reads `study_framework.md` and `learner.md` before acting, and runs `make lint` before finishing when it changed `content/`. No skill writes chapter text. `CLAUDE.md` ensures ad-hoc sessions follow the same rules.
 
-### `/plan-course`: Course Planning
-- Defines and scopes an entirely new course.
-- The agent understands that the learner may have gaps in knowledge and assists in finding relevant topics/chapters. For example, if the chapter is on embedding models, the learner may not know about parameter-efficient fine-tuning. It is the agent's duty to propose it.
-- The agent queries the user until it has a clear picture. Queries must include: the learner's goal/aspiration for this course; topics to include at the very least; whether chapters should be an easy, intuitive, high-level read or a detailed, highly technical one; how strong the mathematical rigor should be (critical for ML or statistical topics).
-- The agent always considers `learner.md`. If information about the learner is unclear, the agent asks, and if the answer matters for future content, proposes adding a block to `learner.md`.
-- Before in-depth planning, the agent surfaces the proposed chapters, each with a short explanation of why it earns its keep, plus chapters considered but excluded. The learner decides.
-- Once the chapters are agreed, the agent writes `content/courses/<course>/plan.md`: a summary of the learner's answers, then chapters, sections, and possibly subsections, each with a short description and why it earns its keep, nice-to-haves included. Every section is marked `[ ]`; the learner marks `[X]` to keep it.
-- Finally the agent creates the `status: planned` chapter files.
+### `/create-flashcards @content/flashcards/<course>/raw/NN_<chapter>.md [ids]`: Flashcards from Raw Questions
+- Answers every unmarked `- Q:` question from the chapter of the same name and writes the cards into its deck, appending with the next free ids and leaving existing cards untouched. Given card ids, it instead regenerates those cards from the current chapter, keeping their ids.
+- Grounding is strict: every statement in an answer is traceable to the chapter; the agent's own knowledge and my `- A:` notes are never sources. Every drafted card is verified by an independent sub-agent against the chapter before it is written.
+- Questions the chapter does not fully answer get no card and are listed at the end, each classified (partially answered, not covered, only in a figure, unclear, chapter conflict) with what is missing. They stay unmarked, so a later run converts them once the chapter covers them.
+- Marks converted questions with `<!-- id: ... -->`, runs `make lint`, and tells me the cards reach the app at its next sync.
 
-### `/create-course @content/courses/<course>/plan.md [NN ...]`: Course Creation
-- Writes the chapters marked in the plan (optionally only the given chapter numbers). The agent carefully plans each chapter and section, performs online research for up-to-date, grounded content, and tailors it to `learner.md`.
-- Chapters are divided among sub-agents where applicable. High quality is above all else, even if creation takes longer or uses more tokens.
-- Each chapter goes through the review pass described in Quality Gate before it is marked `reviewed`.
-- Uncertainties are resolved by asking the user.
+### `/review-chapter @content/courses/<course>/NN_<chapter>.md [sections]`: Chapter Review
+- Reports only three kinds of findings: **inconsistent** (the chapter contradicts itself, examples that do not match their formulas), **wrong** (factually incorrect, verified against a cited authoritative source or by running the code), and **missing** (information the chapter's own scope requires, without which I would understand something wrongly or get stuck).
+- Not a nit-picker: no style, wording, structure, or "could also mention" remarks, and nothing it is unsure about. No findings is a valid result.
+- Each finding has its section, a quote, the problem, the evidence, and a one-sentence fix. Also lists the flashcards grounded in affected sections, so they can be regenerated after the fix.
+- Never edits the chapter.
 
-### `/add-chapter @content/courses/<course> <topic or description>`: Chapter Addition
-- Scopes and writes a single new chapter appended to an existing course, without re-planning the course.
-- The new chapter number is always the next free number in the course; existing chapters are never renumbered.
-- The agent interviews the learner only on what their request left open (scope and boundaries, prerequisites, depth and rigor, must-include material, tags), drafts a section/subsection outline, and gets the learner's approval on that outline before writing a word of body text.
-- Once approved, the chapter is researched, written, and put through the same independent review pass as `/create-course`, ending `status: reviewed`.
-- If the course has a `plan.md`, the approved outline is appended to it as a new, already-`[X]`-marked chapter block.
-
-### `/revise-chapter @<chapter>.md <section> <instruction>[, <section> <instruction> ...]`: Section Revision
-- Revises one or more sections of a chapter, e.g. `/revise-chapter @.../03_isolation_forests.md 2.3 add a worked numerical example, 4.1 clarify the contamination parameter`.
-- Unclear or ambiguous instructions are clarified with the learner first.
-- Updates TOC and `last_revised`, then lists affected flashcards and offers to regenerate them.
-
-### `/answer-questions @content/questions/<course>/NN_<chapter>.md`: Questions Loop
-- Answers every open question in the file, grounded in the chapter or a cited source, and marks it `[x]` with an `Answer` and an `Action`.
-- For each question decides whether the chapter needs revision (applies the same procedure as `/revise-chapter`) and whether a flashcard should be added (appends it to the deck with the next free id).
-- Summarizes the actions taken at the end.
-
-### `/create-flashcards <target>`: Flashcard Generation
-- Course: `/create-flashcards @content/courses/<course>`
-- Chapter: `/create-flashcards @content/courses/<course>/NN_<chapter>.md`
-- Sections: `/create-flashcards @content/courses/<course>/NN_<chapter>.md 3.2, 4`
-- Creates or extends the deck. Existing cards are kept; new cards get the next free ids. Recall cards cover exact knowledge; explain cards cover the learning objectives. Finishes by telling the user the cards reach the app at its next sync.
-
-### `/create-flashcards-from-own-questions @content/flashcards/<course>/raw/NN_<chapter>.md`: Flashcards from Hand-Written Pairs
-- Converts the question-answer pairs I wrote in the raw file into cards in the deck `content/flashcards/<course>/NN_<chapter>.md`, appending with the next free ids and keeping existing cards untouched.
-- The agent is a formatter and proofreader, not an author: it applies markdown, math, and code formatting, fixes spelling, grammar, and terminology, and corrects actual mistakes verified against the chapter (each correction is reported with the justifying section). It does not rewrite, shorten, extend, split, merge, or reorder entries, and adds context only where an entry carries an explicit `[expand: ...]` hint.
-- `source`, `kind`, and `tags` come from the entry's hints when given, otherwise from the chapter (most specific grounding section; explain for explain/compare/trace questions with list answers, recall otherwise; tags from the chapter and section tags). An entry no section covers is asked about, not guessed.
-- Converted entries are marked with `<!-- id: ... -->` in the raw file; entries already marked, or without an answer, are skipped and reported.
-- Finishes with `make lint` and by telling the user the cards reach the app at its next sync.
+### `/propose-chapters @content/courses/<course> [focus]`: Chapter Proposals
+- Maps what the course covers (chapter bodies, not just headings; placeholders and unwritten sections count as planned), then proposes three to eight new chapters that conceptually belong to the course: first foundations existing chapters assume, then missing core topics (checked against current sources), then extensions toward my goals.
+- Each proposal has its next free chapter number, why it belongs, how it connects to existing chapters, a section outline, and sources to write from. Also lists topics considered but rejected, and why.
+- Writes nothing unless asked; on request, creates the chosen chapter files with only the title and numbered section headings.
 
 ### `/update-flashcards`: Flashcard Updates
-- Applies all `open` entries in `content/flashcards/change_requests.jsonl` to the referenced cards (keeping their ids), sets their status to `applied` (or `rejected` with a `note` when the request is wrong). Ambiguous requests are clarified with the user.
-- Finishes by telling the user the updated cards reach the app at its next sync.
-
-### `/create-exercise @content/courses/<course>/NN_<chapter>.md [sections]`: Hands-on Exercise
-- Creates the exercise directory described under Hands-on Coding Exercises, choosing the language that fits the chapter. The agent runs `make setup` and `make test` against `solution/` to verify the exercise works before handing it over.
+- Applies all `open` entries in `content/flashcards/change_requests.jsonl` to the referenced cards (keeping their ids), sets their status to `applied`, or `rejected` with a `note` when the request is wrong or asks for something the chapter does not say. Ambiguous requests are clarified with me. Deleted cards' ids go into `retired_ids.txt`.
+- Finishes by telling me the updated cards reach the app at its next sync.
 
 ### `/create-pdf @content/courses/<course_1> <instructions> [@content/courses/<course_2> <instructions> ...]`: PDF Generation
 - Creates a PDF out of selected courses, chapters, or sections; the instructions detail what to include.
 - The agent ensures the ordering of chapters and sections in the final PDF is well-structured.
-- Content is not significantly altered. Allowed: new cross-references between chapters or sections, small readability improvements, new visualizations that were not possible in markdown. Mermaid diagrams are reproduced as faithfully as possible.
+- Content is not significantly altered. Allowed: new cross-references between chapters or sections, small readability improvements, new visualizations that were not possible in markdown.

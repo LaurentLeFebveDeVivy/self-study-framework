@@ -1,0 +1,20 @@
+# Card ids that were removed from the decks. Never reuse them: the flashcard app would
+# attach their old study history to the new card. New ids continue after the highest one here.
+agentic_engineering-01-0001
+agentic_engineering-01-0002
+agentic_engineering-01-0003
+agentic_engineering-01-0004
+agentic_engineering-01-0005
+agentic_engineering-01-0006
+agentic_engineering-01-0007
+agentic_engineering-01-0008
+agentic_engineering-01-0009
+agentic_engineering-02-0001
+agentic_engineering-02-0002
+agentic_engineering-02-0003
+agentic_engineering-02-0004
+agentic_engineering-02-0005
+agentic_engineering-02-0006
+agentic_engineering-02-0007
+agentic_engineering-02-0008
+agentic_engineering-02-0009
