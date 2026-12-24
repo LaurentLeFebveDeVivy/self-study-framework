@@ -6,7 +6,7 @@ argument-hint: @content/courses/<course_1> <instructions> [@content/courses/<cou
 
 # Create a PDF
 
-Read `study_framework.md` (Chapters, Skills > create-pdf). Each `@course` argument is followed by instructions saying what to include (whole course, chapter numbers, sections, exclusions).
+Read `study_framework.md` (Chapters, Skills > create-pdf). Each `@course` argument is followed by instructions saying what to include (whole course, chapter numbers, sections, exclusions). An argument may also be a topic directory (`@content/courses/agentic_engineering`), which stands for all the courses in it; give each course its own part, and group the parts of a topic together.
 
 ## 1. Scope and order
 

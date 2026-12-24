@@ -18,7 +18,7 @@ BACKEND := cd $(APP)/backend && uv run --quiet
 CLI := $(BACKEND) flashcards
 DATA_DIR = $${FLASHCARDS_DATA_DIR:-$$HOME/Library/Application Support/Flashcards}
 
-.PHONY: help lint check check-app \
+.PHONY: help lint test-lint check check-app \
 	setup install dev dev-device build deploy init ingest status url doctor \
 	certs firewall-allow phone-setup phone-url phone-ca-serve \
 	device devices device-revoke \
@@ -34,7 +34,10 @@ help: ## Show this list of commands
 lint: ## Check the structure of content/ (run after every content change)
 	python3 tools/lint.py
 
-check: lint check-app ## Run every check: content structure, then the flashcard app
+test-lint: ## Test the content checker itself
+	python3 -m unittest discover -s tools
+
+check: test-lint lint check-app ## Run every check: the content checker and content structure, then the flashcard app
 
 check-app: lint-app typecheck api-check test e2e ## Check the flashcard app: code style, types, tests and browser tests
 

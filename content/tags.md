@@ -2,15 +2,6 @@
 
 One tag per line, `tag: meaning`. Chapters, section comments, and flashcards may only use tags listed here. Add a line before using a new tag. Tags are lowercase, hyphen-separated.
 
-## Domain
-- trust-and-safety: commerce trust & safety concepts, lifecycle, actors, abuse types
-- policy: policies, their versioning, and policy-to-enforcement mapping
-- enforcement: enforcement actions, ladders, appeals, feedback loops
-- human-review: human-in-the-loop systems, reviewer workflows, routing
-- labels: labels, label types, label quality, ground truth
-- annotation: annotation processes, agreement metrics, rater management
-- adversarial: adversarial behaviour, evasion, cost-to-forge, robustness
-
 ## Machine learning
 - ml-fundamentals: general ML concepts, training, generalization
 - classification: supervised classifiers, logistic regression, tree models

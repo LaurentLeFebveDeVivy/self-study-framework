@@ -8,13 +8,13 @@ argument-hint: @content/courses/<course> [focus or constraints]
 
 Read `study_framework.md` (Courses, Chapters) and `learner.md`. The learner writes every chapter by hand, so a proposal is valuable only if the learner should spend hours writing and studying that chapter. Propose few, well-argued chapters rather than a long list.
 
-The argument is a course directory `content/courses/<course>`, optionally followed by a focus or constraints ("more on serving", "no more than three", "foundations only"); follow them.
+The argument is a course directory `content/courses/<course>`, where `<course>` may include a topic (`agentic_engineering/coding_agents`), optionally followed by a focus or constraints ("more on serving", "no more than three", "foundations only"); follow them.
 
 ## 1. Map what is covered
 
 - Read every chapter of the course (`NN_<chapter>.md`). Look at the body, not just the headings: record per chapter the concepts it actually explains, the concepts it uses without explaining, and the sections that are still headings without a body (planned by the learner, so treat them as covered).
 - Other `.md` files in the course directory, such as `0X_<topic>.md` placeholders, are chapters the learner already intends to write. Treat them as covered too.
-- Skim the headings of the other courses in `content/courses/` so you do not propose something that already lives elsewhere, and note real overlaps.
+- Skim the headings of the other courses in `content/courses/`, including courses grouped under topics, so you do not propose something that already lives elsewhere, and note real overlaps. Courses in the same topic as this one are the most likely to overlap.
 - The learner's raw questions in `content/flashcards/<course>/raw/` show what they care about. Questions with no matching chapter are a strong signal.
 - `archive/courses/<course>/`, if it exists, holds older agent-written chapters. Their topics show what the learner once wanted in the course; use them as a signal only, never as content.
 
@@ -41,7 +41,7 @@ Present three to eight proposals, ranked by value, each with:
 Then:
 
 - **Considered but not proposed**: topics you rejected, each with the reason (belongs in another course, too thin for a chapter, better as a section of chapter N, off the learner's goals).
-- **Placement issues**, only if clear: an existing chapter that conceptually belongs to a different course.
+- **Placement issues**, only if clear: an existing chapter that conceptually belongs to a different course, or a proposal that would fit better as a new course in the same topic.
 
 ## 4. On request only
 

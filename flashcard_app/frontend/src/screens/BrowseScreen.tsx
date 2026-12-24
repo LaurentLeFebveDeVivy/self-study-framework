@@ -1,7 +1,7 @@
 import { useDeferredValue, useState } from "react";
 import { Link } from "react-router";
 import { ScreenHeader } from "../components/AppShell";
-import { courseLabel } from "../domain/labels";
+import { fullCourseLabel } from "../domain/labels";
 import { cardStatus, isMistake, type StudyModel } from "../domain/schedule";
 import { useStudyData } from "../hooks";
 import type { CardRecord } from "../db/types";
@@ -52,7 +52,7 @@ export function BrowseScreen() {
 
   if (!data) return <ScreenHeader title="Browse" />;
   const { model } = data;
-  const courses = [...new Set(model.cards.map((card) => card.course))];
+  const courses = new Map(model.cards.map((card) => [card.course, card.deck_file]));
   const words = deferredQuery.toLowerCase().split(/\s+/).filter(Boolean);
   const results = model.cards.filter(
     (card) =>
@@ -83,9 +83,9 @@ export function BrowseScreen() {
             className="min-h-11 rounded-lg border border-line bg-surface px-2"
           >
             <option value="">All courses</option>
-            {courses.map((name) => (
+            {[...courses].map(([name, deckFile]) => (
               <option key={name} value={name}>
-                {courseLabel(name)}
+                {fullCourseLabel(name, deckFile)}
               </option>
             ))}
           </select>

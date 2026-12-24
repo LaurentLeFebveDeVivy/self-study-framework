@@ -114,6 +114,37 @@ test("a change request reaches the Mac", async ({ page }) => {
   });
 });
 
+test("a course grouped under a topic is studied like any other", async ({ page }) => {
+  const course = uniqueCourse("nested");
+  writeDeck(course, "One.", "some_topic");
+  await pair(page, deviceToken("phone"));
+
+  await page.goto("/");
+  const label = course.replaceAll("_", " ");
+  const courseLink = page.getByRole("link", { name: new RegExp(`^Some topic ${label} `, "i") });
+  await expect(courseLink).toBeVisible();
+  await page.getByRole("button", { name: /^Sync status/ }).click();
+  await expect(page.getByRole("dialog", { name: "Sync" })).not.toContainText("raw");
+  await page.keyboard.press("Escape");
+
+  await courseLink.click();
+  await page.getByRole("button", { name: "Study", exact: true }).click();
+  await expect(page.getByTestId("queue-counts")).toHaveText("3 new · 0 learning · 0 review");
+  await reveal(page);
+  await page.getByRole("button", { name: "Card options" }).click();
+  await page.getByRole("button", { name: "Request a change" }).click();
+  await page.getByRole("textbox").fill("Nested request.");
+  await page.getByRole("button", { name: "Send request" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await page.goto("/settings");
+  await syncNow(page);
+  const request = changeRequests().find((entry) => entry.card_id === `${course}-01-0001`);
+  expect(request).toMatchObject({
+    source_file: `content/flashcards/some_topic/${course}/01_basics.md`,
+  });
+});
+
 test("a suspended card leaves the queue on every device", async ({ page, browser }) => {
   const course = uniqueCourse("suspend");
   writeDeck(course);

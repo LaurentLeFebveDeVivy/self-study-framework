@@ -100,6 +100,17 @@ def test_rejects_malformed_decks(tmp_path: Path, replace: str, by: str, message:
         parse_deck(path)
 
 
+def test_finds_decks_of_courses_grouped_under_topics(tmp_path: Path) -> None:
+    flat = write_deck(tmp_path)
+    course = "agentic_engineering/coding_agents"
+    nested = write_deck(tmp_path, name=f"{course}/01_model.md")
+    write_deck(tmp_path, "- Q: What is one?\n", name="demo/raw/01_basics.md")
+    write_deck(tmp_path, "- Q: What goes in?\n", name=f"{course}/raw/01_model.md")
+    write_deck(tmp_path, name="01_loose.md")
+
+    assert deck_files(tmp_path) == [nested, flat]
+
+
 def test_every_real_deck_parses() -> None:
     """The app and tools/lint.py parse the same files, so their rules must not drift apart."""
     paths = deck_files(DEFAULT_DECKS_DIR)

@@ -42,7 +42,7 @@ In short:
 Each device needs its own token: `make device name=ipad`. `make devices` lists them, and `make device-revoke name=ipad` blocks one, for example a lost phone.
 
 ## Studying
-- **Study tab:** your courses, then their chapters and sections, each with the cards due today and the new cards available today. **Study** starts a session for that scope. **More** offers practice, and so does tapping a section.
+- **Study tab:** your courses (with the topic above a course that is grouped under one), then their chapters and sections, each with the cards due today and the new cards available today. **Study** starts a session for that scope. **More** offers practice, and so does tapping a section.
 - **Session:** tap the card or **Show answer**, then rate how well you recalled it. Each rating button shows when you will see the card again. **Undo** (the arrow) takes back the last rating. The **⋯** menu requests a change, suspends the card, or shows its history. On the Mac, use <kbd>Space</kbd> to reveal, <kbd>1</kbd> to <kbd>4</kbd> to rate, <kbd>U</kbd> to undo and <kbd>Esc</kbd> to leave.
 - **Ratings:** **Again** if you forgot. The card returns in a minute. **Hard** if you recalled it with real effort, **Good** if you recalled it, and **Easy** if it was effortless. Be honest, since the schedule depends on it.
 - **Explain cards** ask you to explain a concept in your own words. Do it, ideally out loud, before revealing the points your answer should cover.

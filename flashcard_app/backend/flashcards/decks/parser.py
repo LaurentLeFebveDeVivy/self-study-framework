@@ -31,6 +31,7 @@ _META_RE = re.compile(r"^(id|source|kind|tags):\s*(.*?)\s*$")
 _ANSWER_SEPARATOR_RE = re.compile(r"^(?:\*\*A:\*\*|A:)$")
 _CARD_ID_RE = re.compile(r"^[a-z0-9_]+-\d{2}-\d{4}$")
 KINDS = ("recall", "explain")
+RAW_DIR = "raw"
 
 
 class DeckError(ValueError):
@@ -77,6 +78,7 @@ def parse_deck(path: Path) -> list[ParsedCard]:
     """Parses one deck file. Raises DeckError if it does not follow the format."""
     meta, body = _frontmatter(path.read_text(encoding="utf-8"))
     file_match = DECK_FILE_RE.match(path.name)
+    # A course's name is the last segment of its path, also below a topic directory.
     course = meta.get("course") or path.parent.name
     try:
         chapter_no = int(meta.get("chapter") or (file_match.group(1) if file_match else ""))
@@ -171,9 +173,16 @@ def _build_card(
 
 
 def deck_files(decks_dir: Path) -> list[Path]:
-    """Deck files, at content/flashcards/<course>/NN_<chapter>.md, in a stable order."""
+    """Deck files, at content/flashcards/<course>/NN_<chapter>.md, in a stable order.
+
+    <course> may sit below topic directories, as in agentic_engineering/coding_agents. The learner's
+    raw question files in <course>/raw/ share the deck file names but are not decks.
+    """
     return sorted(
         path
-        for path in decks_dir.glob("*/*.md")
-        if path.is_file() and DECK_FILE_RE.match(path.name)
+        for path in decks_dir.rglob("*.md")
+        if path.is_file()
+        and DECK_FILE_RE.match(path.name)
+        and path.parent != decks_dir
+        and path.parent.name != RAW_DIR
     )

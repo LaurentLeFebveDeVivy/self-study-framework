@@ -48,12 +48,5 @@ pdf/
 .idea/
 .vscode/
 
-# Private content, kept on this machine only (never commit it: the repository is public)
+# Private learner details, kept on this machine only (never commit it: the repository is public)
 learner.private.md
-content/courses/actor_safety_intelligence/
-content/flashcards/actor_safety_intelligence/
-content/hands_on_exercises/actor_safety_intelligence/
-archive/courses/actor_safety_intelligence/
-assets/actor_safety_intelligence/
-# Loose images from the private course. Public images go in assets/<course>/<chapter>/.
-/assets/*.png

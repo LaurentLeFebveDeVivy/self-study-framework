@@ -103,6 +103,7 @@ A phone may run an older cached build than the server. New fields must be option
 ## 6. Decks and ingest
 Every sync first checks whether a deck file changed, by comparing a hash of all deck files with the one stored in `deck_state`. If something changed, it parses every deck and updates the cards, all in the sync's write transaction. A new or edited card therefore reaches the phone at its next sync, with no manual step. `make ingest` runs the same ingest on demand and prints any problems.
 
+- **Deck files** are found at any depth, since courses can be grouped under topic directories (`agentic_engineering/coding_agents/01_model.md`), skipping the learner's `raw/` question files. A card's topic is not stored: the app derives it from the card's `deck_file`, so regrouping courses needs no schema change and keeps every card id.
 - **Parsing** follows the deck format in `study_framework.md`. `tools/lint.py` checks the same format, and a backend test parses every real deck so the two cannot drift apart unnoticed.
 - **A deck that fails to parse** keeps its cards unchanged. Its error is shown in the app's sync details, by `make status` and by `make doctor`. Fixing the deck heals everything at the next sync.
 - **A missing deck directory** is an error and retires nothing, so a wrong path cannot empty the app.

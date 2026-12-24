@@ -12,7 +12,9 @@ Read `study_framework.md` (Chapters, Flashcards, Tags). The learner wrote the ch
 
 ## 1. Inputs
 
-The first argument is one raw file `content/flashcards/<course>/raw/NN_<chapter>.md`. From its name derive:
+The first argument is one raw file `content/flashcards/<course>/raw/NN_<chapter>.md`, where `<course>` is the course path and may include a topic (`agentic_engineering/coding_agents`). From its name derive:
+
+- the course name, the last segment of `<course>` (`coding_agents`), for the deck's `course:` frontmatter and the card ids (`coding_agents-01-0001`). Never put the topic in either.
 
 - the chapter `content/courses/<course>/NN_<chapter>.md`. If it does not exist, stop and say so: there is nothing to ground the answers in.
 - the deck `content/flashcards/<course>/NN_<chapter>.md` (create it if absent, extend it if present),

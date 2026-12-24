@@ -83,9 +83,14 @@ export function replayReviews(
   return progress;
 }
 
+/** The course's directory below the decks, which puts courses of the same topic next to each other. */
+function courseDir(card: CardRecord): string {
+  return card.deck_file.slice(0, card.deck_file.lastIndexOf("/") + 1);
+}
+
 export function byDeckOrder(a: CardRecord, b: CardRecord): number {
   return (
-    a.course.localeCompare(b.course) ||
+    courseDir(a).localeCompare(courseDir(b)) ||
     a.chapter_no - b.chapter_no ||
     a.position - b.position ||
     a.id.localeCompare(b.id)

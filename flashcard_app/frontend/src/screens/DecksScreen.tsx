@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ScreenHeader } from "../components/AppShell";
 import { Button } from "../components/ui/Button";
 import { Sheet } from "../components/ui/Dialog";
-import { chapterLabel, courseLabel, scopeParams } from "../domain/labels";
+import { chapterLabel, courseLabel, scopeParams, topicLabel } from "../domain/labels";
 import {
   countScope,
   inScope,
@@ -32,6 +32,8 @@ export function decksPath(scope: Scope): string {
 interface Child {
   key: string;
   title: string;
+  /** The topic a course is grouped under, if any. */
+  topic?: string | undefined;
   scope: Scope;
   /** Courses and chapters open their own screen. Sections open a menu. */
   link: boolean;
@@ -45,6 +47,7 @@ function childrenOf(model: StudyModel, scope: Scope): Child[] {
       seen.set(card.course, {
         key: card.course,
         title: courseLabel(card.course),
+        topic: topicLabel(card.deck_file),
         scope: { course: card.course },
         link: true,
       });
@@ -64,7 +67,7 @@ function childrenOf(model: StudyModel, scope: Scope): Child[] {
       });
     }
   }
-  // Cards are in deck order, so insertion order is course, chapter and section order.
+  // Cards are in deck order, so insertion order is topic, course, chapter and section order.
   return [...seen.values()];
 }
 
@@ -236,6 +239,9 @@ export function DecksScreen() {
             const childCounts = countScope(model, child.scope, now);
             const content = (
               <>
+                {child.topic !== undefined && (
+                  <span className="block text-xs text-muted">{child.topic}</span>
+                )}
                 <span className="block font-medium">{child.title}</span>
                 <CountsLine counts={childCounts} newToday={Math.min(newLeft, childCounts.unseen)} />
               </>

@@ -17,6 +17,7 @@ flashcard_app/              offline spaced-repetition app for the phone (FastAPI
 tools/lint.py               structural checks over content/
 .claude/skills/             the skills listed below
 ```
+`<course>` is a course directory such as `machine_learning`, or a course grouped under a topic such as `agentic_engineering/coding_agents`. Card ids use only the course's own name (`coding_agents-01-0001`), so courses can be regrouped without losing study history. See Courses in [`study_framework.md`](study_framework.md).
 ## Setup
 
 Requirements: macOS with [Homebrew](https://brew.sh), and [Claude Code](https://claude.com/claude-code) for the skills. `make lint` only needs Python 3.

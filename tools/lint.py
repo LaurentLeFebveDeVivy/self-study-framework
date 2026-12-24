@@ -2,8 +2,10 @@
 """Structural lint for the self-study framework content.
 
 Checks chapters, raw question files, flashcard decks, retired card ids, and
-change requests against the formats defined in study_framework.md. Standard
-library only. Exit code 1 if any error was found; warnings do not fail the run.
+change requests against the formats defined in study_framework.md. Courses may
+be grouped under topic directories, so a course is identified by its path below
+content/courses (e.g. "agentic_engineering/coding_agents") and named by the last
+segment of that path ("coding_agents"). Standard library only. Exit code 1 if any error was found; warnings do not fail the run.
 
 Usage: python3 tools/lint.py [repo_root]
 """
@@ -31,6 +33,7 @@ META_RE = re.compile(r"^(id|source|kind|tags):\s*(.*?)\s*$")
 RAW_QUESTION_RE = re.compile(r"^- Q:")
 RAW_MARKER_RE = re.compile(r"<!--\s*id:\s*(\S+?)\s*-->")
 CARD_ID_RE = re.compile(r"^([a-z0-9_]+)-(\d{2})-(\d{4})$")
+SNAKE_CASE_RE = re.compile(r"^[a-z0-9_]+$")
 
 CARD_KINDS = {"recall", "explain"}
 REQUEST_STATUSES = {"open", "applied", "rejected"}
@@ -104,6 +107,39 @@ def load_tags(root: Path, rep: Report) -> set[str]:
     return tags
 
 
+def visible(path: Path) -> list[Path]:
+    """Directory entries, without hidden files such as .DS_Store."""
+    return sorted(p for p in path.iterdir() if not p.name.startswith("."))
+
+
+def find_courses(base: Path, is_course, rep: Report) -> list[Path]:
+    """Course directories below base. A directory that is not a course is a topic, which groups courses."""
+    found: list[Path] = []
+    for d in (p for p in visible(base) if p.is_dir()):
+        if not SNAKE_CASE_RE.match(d.name):
+            rep.error(d, "course and topic directories must be snake_case")
+        if is_course(d):
+            found.append(d)
+        else:
+            found.extend(find_courses(d, is_course, rep))
+    return found
+
+
+def is_chapter_dir(d: Path) -> bool:
+    """A course directory under content/courses holds chapter files."""
+    return any(p.is_file() for p in visible(d))
+
+
+def is_deck_dir(d: Path) -> bool:
+    """A course directory under content/flashcards holds decks, raw/ or retired_ids.txt."""
+    return (d / RAW_DIR).is_dir() or any(p.is_file() for p in visible(d))
+
+
+def course_name(course: str) -> str:
+    """The name a course path is known by in deck frontmatter and card ids."""
+    return course.rsplit("/", 1)[-1]
+
+
 def check_tags(path: Path, tags: str, vocab: set[str], rep: Report, where: str) -> None:
     for t in (t.strip() for t in tags.split(",")):
         if t and t not in vocab:
@@ -112,8 +148,14 @@ def check_tags(path: Path, tags: str, vocab: set[str], rep: Report, where: str) 
 
 # ---------------------------------------------------------------- chapters
 
-def lint_chapter(path: Path, rep: Report) -> Chapter:
-    """Checks what the skills rely on: one H1, and numbered sections as stable addresses."""
+def lint_chapter(path: Path, root: Path, course: str, rep: Report) -> Chapter:
+    """Checks what the skills rely on: one H1, numbered sections as stable addresses, and links.
+
+    Under assets/, a chapter may only link to assets/<course>/<chapter>/, so a course's images
+    can be found, and moved, together with the course.
+    """
+    assets_root = (root / "assets").resolve()
+    assets_dir = Path("assets", course, path.stem)
     lines = path.read_text(encoding="utf-8").splitlines()
     ch = Chapter(path, None)
     if not any(line.strip() for line in lines):
@@ -159,22 +201,29 @@ def lint_chapter(path: Path, rep: Report) -> Chapter:
             if re.match(r"^(?:[a-z]+:|#)", target):
                 continue
             local = target.split("#", 1)[0]
-            if local and not (path.parent / local).exists():
+            if not local:
+                continue
+            resolved = (path.parent / local).resolve()
+            if not resolved.exists():
                 rep.error(path, f"line {i + 1}: link target does not exist: {target}")
+            elif (resolved.is_relative_to(assets_root)
+                  and not resolved.is_relative_to((root / assets_dir).resolve())):
+                rep.error(path, f"line {i + 1}: {target} is outside {assets_dir}/, where this chapter's images belong")
     return ch
 
 
 # ---------------------------------------------------------------- flashcards
 
 def load_retired(path: Path, course: str, rep: Report) -> set[str]:
+    name = course_name(course)
     retired: set[str] = set()
     for i, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         m = CARD_ID_RE.match(line)
-        if not m or m.group(1) != course:
-            rep.error(path, f"line {i + 1}: '{line}' is not a card id of course '{course}'")
+        if not m or m.group(1) != name:
+            rep.error(path, f"line {i + 1}: '{line}' is not a card id of course '{name}'")
         retired.add(line)
     return retired
 
@@ -186,6 +235,7 @@ def lint_deck(path: Path, course: str, chapters: dict[str, Chapter], vocab: set[
         rep.error(path, "deck file name must be NN_snake_case.md (mirroring the chapter)")
         return
     number = int(fm.group(1))
+    name = course_name(course)
     chapter = chapters.get(path.name)
     if chapter is None:
         rep.error(path, f"no chapter content/courses/{course}/{path.name}")
@@ -194,8 +244,8 @@ def lint_deck(path: Path, course: str, chapters: dict[str, Chapter], vocab: set[
     if meta is None:
         rep.error(path, "missing YAML frontmatter (course, chapter)")
     else:
-        if meta.get("course") != course:
-            rep.error(path, f"frontmatter course '{meta.get('course')}' != directory '{course}'")
+        if meta.get("course") != name:
+            rep.error(path, f"frontmatter course '{meta.get('course')}' != directory '{name}'")
         if str(meta.get("chapter")) != str(number):
             rep.error(path, f"frontmatter chapter '{meta.get('chapter')}' != file number {number}")
 
@@ -206,7 +256,7 @@ def lint_deck(path: Path, course: str, chapters: dict[str, Chapter], vocab: set[
     elif chapter and chapter.title and h1s[0] != chapter.title:
         rep.warn(path, f"deck title '{h1s[0]}' != chapter title '{chapter.title}'")
 
-    id_re = re.compile(rf"^{re.escape(course)}-{number:02d}-\d{{4}}$")
+    id_re = re.compile(rf"^{re.escape(name)}-{number:02d}-\d{{4}}$")
     card_line: int | None = None
     card_meta: dict[str, str] = {}
     body: list[str] = []
@@ -222,7 +272,7 @@ def lint_deck(path: Path, course: str, chapters: dict[str, Chapter], vocab: set[
         if not cid:
             rep.error(path, f"{where}: missing 'id:' line")
         elif not id_re.match(cid):
-            rep.error(path, f"{where}: id '{cid}' must match {course}-{number:02d}-NNNN")
+            rep.error(path, f"{where}: id '{cid}' must match {name}-{number:02d}-NNNN")
         elif cid in seen_ids:
             rep.error(path, f"{where}: duplicate id '{cid}' (also in {seen_ids[cid]})")
         elif cid in retired:
@@ -332,43 +382,55 @@ def lint_change_requests(path: Path, card_ids: set[str], rep: Report) -> None:
 def main(root: Path) -> int:
     rep = Report()
     vocab = load_tags(root, rep)
-    chapters: dict[str, dict[str, Chapter]] = {}  # course -> file name -> chapter
+    chapters: dict[str, dict[str, Chapter]] = {}  # course path -> file name -> chapter
+    course_paths: dict[str, str] = {}  # course name -> course path
 
     courses_dir = root / "content" / "courses"
-    for course_dir in sorted(p for p in courses_dir.iterdir() if p.is_dir()) if courses_dir.exists() else []:
-        course = course_dir.name
-        if not re.match(r"^[a-z0-9_]+$", course):
-            rep.error(course_dir, "course directory must be snake_case")
+    for course_dir in find_courses(courses_dir, is_chapter_dir, rep) if courses_dir.exists() else []:
+        course = course_dir.relative_to(courses_dir).as_posix()
+        name = course_name(course)
+        if name in course_paths:
+            rep.error(course_dir, f"course name '{name}' is also used by content/courses/{course_paths[name]}; "
+                                  "card ids start with the course name, so it must be unique")
+        course_paths[name] = course
+        chapters.setdefault(course, {})
         numbers: dict[str, Path] = {}
-        for f in sorted(course_dir.iterdir()):
-            if m := CHAPTER_FILE_RE.match(f.name):
+        for f in visible(course_dir):
+            if f.is_dir():
+                rep.error(f, "a course directory holds chapters, not directories; "
+                             "to group courses, put them in a topic directory that holds only courses")
+            elif m := CHAPTER_FILE_RE.match(f.name):
                 if m.group(1) in numbers:
                     rep.error(f, f"duplicate chapter number {m.group(1)} (also {numbers[m.group(1)].name})")
                 numbers[m.group(1)] = f
-                chapters.setdefault(course, {})[f.name] = lint_chapter(f, rep)
+                chapters[course][f.name] = lint_chapter(f, root, course, rep)
             elif f.suffix == ".md":
                 rep.warn(f, "not a chapter (name is not NN_<chapter>.md), so skills ignore it")
 
     seen_ids: dict[str, Path] = {}
     decks_dir = root / "content" / "flashcards"
     if decks_dir.exists():
-        for f in sorted(decks_dir.iterdir()):
-            if f.is_dir():
-                course = f.name
-                course_chapters = chapters.get(course, {})
-                retired_path = f / RETIRED_FILE
-                retired = load_retired(retired_path, course, rep) if retired_path.exists() else set()
-                course_ids: set[str] = set()
-                for deck in sorted(f.glob("*.md")):
-                    before = set(seen_ids)
-                    lint_deck(deck, course, course_chapters, vocab, seen_ids, retired, rep)
-                    course_ids |= set(seen_ids) - before
-                for raw in sorted((f / RAW_DIR).glob("*.md")):
-                    lint_raw(raw, course, course_chapters, course_ids, retired, rep)
-                for other in sorted(f.iterdir()):
-                    if other.suffix != ".md" and other.name not in (RETIRED_FILE, RAW_DIR):
-                        rep.error(other, f"only decks, {RAW_DIR}/ and {RETIRED_FILE} belong in a course's flashcard directory")
-            elif f.name != "change_requests.jsonl":
+        for f in find_courses(decks_dir, is_deck_dir, rep):
+            course = f.relative_to(decks_dir).as_posix()
+            moved_to = course_paths.get(course_name(course), course)
+            if moved_to != course:
+                rep.error(f, f"course '{course_name(course)}' lives at content/courses/{moved_to}; "
+                             f"move this directory to content/flashcards/{moved_to}")
+            course_chapters = chapters.get(course, {})
+            retired_path = f / RETIRED_FILE
+            retired = load_retired(retired_path, course, rep) if retired_path.exists() else set()
+            course_ids: set[str] = set()
+            for deck in sorted(f.glob("*.md")):
+                before = set(seen_ids)
+                lint_deck(deck, course, course_chapters, vocab, seen_ids, retired, rep)
+                course_ids |= set(seen_ids) - before
+            for raw in sorted((f / RAW_DIR).glob("*.md")):
+                lint_raw(raw, course, course_chapters, course_ids, retired, rep)
+            for other in sorted(f.iterdir()):
+                if other.suffix != ".md" and other.name not in (RETIRED_FILE, RAW_DIR):
+                    rep.error(other, f"only decks, {RAW_DIR}/ and {RETIRED_FILE} belong in a course's flashcard directory")
+        for f in visible(decks_dir):
+            if f.is_file() and f.name != "change_requests.jsonl":
                 rep.error(f, "decks must live in content/flashcards/<course>/")
         lint_change_requests(decks_dir / "change_requests.jsonl", set(seen_ids), rep)
 

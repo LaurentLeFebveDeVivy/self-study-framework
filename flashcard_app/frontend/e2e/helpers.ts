@@ -30,8 +30,8 @@ export const QUESTIONS = [
   "What does this print?",
 ];
 
-/** Writes a deck on the "Mac", as /create-flashcards would. */
-export function writeDeck(course: string, answerOne = "One."): void {
+/** Writes a deck on the "Mac", as /create-flashcards would, optionally in a topic directory. */
+export function writeDeck(course: string, answerOne = "One.", topic = ""): void {
   const deck = readFileSync(
     fileURLToPath(new URL("./fixtures/decks/demo/01_basics.md", import.meta.url)),
     "utf8",
@@ -39,8 +39,11 @@ export function writeDeck(course: string, answerOne = "One."): void {
     .replace("course: demo", `course: ${course}`)
     .replaceAll("id: demo-", `id: ${course}-`)
     .replace("\nOne.\n", `\n${answerOne}\n`);
-  mkdirSync(`${DATA_DIR}decks/${course}`, { recursive: true });
-  writeFileSync(`${DATA_DIR}decks/${course}/01_basics.md`, deck);
+  const dir = `${DATA_DIR}decks/${topic ? `${topic}/` : ""}${course}`;
+  mkdirSync(`${dir}/raw`, { recursive: true });
+  writeFileSync(`${dir}/01_basics.md`, deck);
+  // The learner's raw questions sit next to the deck and must not be read as a deck.
+  writeFileSync(`${dir}/raw/01_basics.md`, `- Q: ${QUESTIONS[0]}\n`);
 }
 
 export function writeBrokenDeck(course: string): void {

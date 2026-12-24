@@ -30,15 +30,20 @@ content/
 archive/courses/<course>/               old agent-written chapters, for reference only (not linted, not used as content)
 assets/<course>/<chapter>/              images used by chapters
 flashcard_app/                          offline spaced-repetition app for the phone, synced with the Mac (see its README)
-tools/lint.py                           structural checks over content/ (make lint)
+tools/lint.py                           structural checks over content/ (make lint), tested by tools/test_lint.py
 .claude/skills/<skill>/SKILL.md         the skills described below
 ```
-`<course>` is a `snake_case` directory name. `NN` is a two-digit chapter number. Chapters, raw question files, and decks share the same `<course>/NN_<chapter>.md` name.
+`<course>` is the course's path below `content/courses/`: a `snake_case` directory name such as `machine_learning`, or, for a course grouped under a topic, a path such as `agentic_engineering/coding_agents` (see Courses). `NN` is a two-digit chapter number. Chapters, raw question files, decks, and asset directories share the same `<course>/NN_<chapter>` path.
 
 ## Content Types
 
 ### Courses
 A course is a collection of chapters grouped under a single high-level term. The name of the course should accurately represent what chapters it can contain. For example, a course called Machine Learning can contain chapters such as Isolation Forests and GBMs, but not HTTP fundamentals. Different courses can have overlapping areas though. Courses are subdirectories of `content/courses`, for example `content/courses/machine_learning`.
+
+**Topics.** Related courses can be grouped under a topic: a directory that holds only courses (or further topics), never chapters. For example, `content/courses/agentic_engineering/` is a topic, and `content/courses/agentic_engineering/coding_agents/` a course in it. A directory is a course if it holds files and a topic if it holds only directories; one holding both is a lint error.
+- The flashcard and asset directories mirror the course path: `content/flashcards/agentic_engineering/coding_agents/` and `assets/agentic_engineering/coding_agents/<chapter>/`.
+- The **course name** is the last segment of the course path (`coding_agents`). It is what deck frontmatter (`course:`) and card ids use, never the topic, so a course can be moved into, out of, or between topics without changing a single card id. Course names must therefore be unique across all topics.
+- Moving a course means moving its chapters, flashcard directory, and asset directory together, and fixing the relative image links in its chapters. Lint reports anything left behind.
 
 A course directory holds chapters. Any other `.md` file in it, such as a `0X_<topic>.md` placeholder for a chapter not yet numbered, is ignored by the skills except as a hint of what I intend to write (lint warns about it).
 
@@ -48,7 +53,7 @@ A chapter is a single markdown file capturing one (still high-level) concept of 
 - Exactly one `# <Title>` heading, the chapter's title.
 - Numbered sections `## N. Title`, starting at 1 and contiguous, and numbered subsections `### N.M Title`, contiguous within their section. Deeper headings (`#### ...`) are free-form. Unnumbered `##` headings, such as `## References`, may follow the numbered ones.
 - Section numbers are **stable addresses**: every flashcard points at one through its `source`. Renumbering a section that has cards silently points their `source` at the wrong text (lint only catches numbers that no longer exist), so add new sections at the end of a section, and regenerate the affected cards when renumbering is unavoidable.
-- Local links and images resolve (images live in `assets/<course>/<chapter>/`, linked relatively).
+- Local links and images resolve. Images live in `assets/<course>/<chapter>/`, linked relatively (for example `../../../assets/machine_learning/03_isolation_forests/tree.png`, with one more `../` per topic level); lint rejects links into `assets/` outside the chapter's own directory.
 - Math: inline `$...$`, display `$$...$$` (LaTeX). Code blocks are fenced.
 
 ### Raw Questions
@@ -58,7 +63,7 @@ While writing or reading a chapter, I write the questions I want to be tested on
 
 - Q: What is a committed offset in Kafka?
 - Q: Describe the high-level Kafka architecture.
-- Q: What is a broker in Kafka? <!-- id: actor_safety_intelligence-06-0003 -->
+- Q: What is a broker in Kafka? <!-- id: infrastructure-01-0003 -->
 ```
 - A question is a top-level line starting with `- Q:`. Indented lines below it continue it (a formula or code that belongs to the question).
 - `## N. Title` headings group questions by section. They are optional and only hint where the answer is.
@@ -94,7 +99,8 @@ The flashcard app does not read this directory.
   ```
   - `# <Title>` is the chapter's title. `## <N>. <Title>` headings are copied verbatim from the chapter's sections.
   - `### Q: <question>`; a standalone `A:` line separates question body from answer when the question needs a code block or formula.
-  - `id` is globally unique and never reused: `<course>-<NN>-<seq>`, four-digit sequence per chapter, assigned by taking the highest existing sequence in the deck and in `retired_ids.txt` plus one. The flashcard app keys cards by `id`, so a regenerated or reworded card keeps its study history.
+  - `course` in the frontmatter is the course name, the last segment of the course path.
+  - `id` is globally unique and never reused: `<course name>-<NN>-<seq>`, four-digit sequence per chapter, assigned by taking the highest existing sequence in the deck and in `retired_ids.txt` plus one. The flashcard app keys cards by `id`, so a regenerated or reworded card keeps its study history.
   - `source` is the section or subsection number the card is grounded in (lint verifies it exists in the chapter).
   - `kind` is `recall` or `explain`. `tags` are optional, from `content/tags.md`.
 - **Retired ids.** When a card leaves a deck, its id goes into `content/flashcards/<course>/retired_ids.txt`. The app keeps the study history of removed cards and revives it when the same id comes back, so reusing an id would give a new question someone else's history. Lint rejects decks that use a retired id.
@@ -109,7 +115,7 @@ The flashcard app does not read this directory.
 `content/tags.md` is the controlled vocabulary for flashcard tags: one tag per line with a one-line meaning. New tags are added to the file first.
 
 ## Quality Gate
-- `make lint` runs `tools/lint.py`, which checks: one H1 and contiguous, well-formed numbered sections per chapter; local links and images resolve; deck frontmatter and headings match the chapter; card ids well-formed, unique, and not retired; every card `source` resolves to a section of its chapter; `kind` valid; tags in the vocabulary; raw files belong to a chapter and their id markers point at real cards; change request lines are valid JSON.
+- `make lint` runs `tools/lint.py`, which checks: courses and topics are well-formed and course names unique; one H1 and contiguous, well-formed numbered sections per chapter; local links and images resolve, and images live in the chapter's asset directory; deck frontmatter and headings match the chapter; card ids well-formed, unique, and not retired; every card `source` resolves to a section of its chapter; `kind` valid; tags in the vocabulary; raw files belong to a chapter and their id markers point at real cards; change request lines are valid JSON.
 - `/create-flashcards` has every drafted card checked by an independent sub-agent against the chapter text before writing it.
 - `/review-chapter` is the content check for chapters: it reports what is inconsistent, wrong, or missing, with evidence, and I decide what to fix.
 

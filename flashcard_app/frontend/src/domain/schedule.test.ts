@@ -169,6 +169,21 @@ describe("study queue", () => {
     });
   });
 
+  it("keeps the courses of a topic together, in deck order", async () => {
+    const scheduler = await getScheduler();
+    const now = new Date("2026-01-10T12:00:00.000Z");
+    const inTopic = (course: string) =>
+      card(`${course}-01-0001`, { course, deck_file: `topic/${course}/01_basics.md` });
+    const cards = [
+      inTopic("zeta"),
+      card("middle-01-0001", { course: "middle", deck_file: "middle/01_basics.md" }),
+      inTopic("alpha"),
+    ];
+    const model = buildStudyModel(scheduler, cards, [], [], now);
+
+    expect(model.cards.map((c) => c.course)).toEqual(["middle", "alpha", "zeta"]);
+  });
+
   it("leaves removed cards out but keeps their history", async () => {
     const scheduler = await getScheduler();
     const now = new Date("2026-01-10T12:00:00.000Z");
